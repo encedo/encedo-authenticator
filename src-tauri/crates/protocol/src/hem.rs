@@ -323,8 +323,9 @@ mod tests {
         assert_eq!(allow(&ev, &phone, &hem.eid(), "pid-1", &opened.scope, false, 1_000, PERIODS[0], Some(&long)).unwrap_err(), Error::Malformed("actx size"));
     }
 
-    /// DEV-511: the request's `ctx` goes back in the authreply exactly as it
-    /// came, so the HEM can put it into the token; too long or empty, it is left out.
+    /// DEV-511 / DEV-514: the request's `ctx` goes back in the authreply exactly
+    /// as it came, byte for byte (the HEM checks it against the jti MAC); too
+    /// long or empty, it is left out.
     #[test]
     fn allow_echoes_ctx() {
         let hem = Hem::with_seeds(7, 9);
@@ -333,7 +334,8 @@ mod tests {
         let eid = b64_decode_32(&hem.eid()).unwrap();
         let mut ev = hem.event(&aid, "amNRPXl5", "keymgmt:list", 2_000_000_000).unwrap();
         let opened = open_scope(&ev, &phone, &eid, 1_000).unwrap();
-        for (ctx, back) in [(Some("oidc;uv=bio".to_string()), Some("oidc;uv=bio")), (Some("x".repeat(65)), None), (Some(String::new()), None), (None, None)] {
+        let x64 = "x".repeat(crate::event::CTX_MAX);
+        for (ctx, back) in [(Some("oidc;uv=bio".to_string()), Some("oidc;uv=bio")), (Some(" uv=pin ;a=\"/\\é ".to_string()), Some(" uv=pin ;a=\"/\\é ")), (Some(x64.clone()), Some(x64.as_str())), (Some("x".repeat(65)), None), (Some(String::new()), None), (None, None)] {
             ev.ctx = ctx;
             let reply = allow(&ev, &phone, &hem.eid(), "pid-1", &opened.scope, false, 1_000, PERIODS[0], None).unwrap();
             let granted = hem.check_allow(&aid, "amNRPXl5", &serde_json::to_value(&reply).unwrap()).unwrap();

@@ -33,8 +33,9 @@ pub struct Event {
     pub note: Option<String>,
     /// The requester's demands (`ctx` of `ext/request`, 1-64 chars): `key=value`
     /// items separated by `;`, passed on by the broker like `note`. Read by the
-    /// app (`uv=bio`, `uv=pin`, DEV-511); not verified by anything here, which is
-    /// why the answer says what was actually done (`actx.uvm`).
+    /// app (`uv=bio`, `uv=pin`, DEV-511). The app cannot verify it; the HEM does,
+    /// against the echo in the answer (DEV-514), and the answer says what was
+    /// actually done (`actx.uvm`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ctx: Option<String>,
 }
@@ -197,8 +198,11 @@ struct AllowClaims<'a> {
     pid: &'a str,
     iss: String,
     scope: String,
-    /// The request's `ctx`, echoed as received (DEV-511): FW 1.3 takes the
-    /// token's `ctx` from the authreply, not from the request it no longer has.
+    /// The request's `ctx`, echoed byte for byte as received (DEV-511): FW 1.3
+    /// takes the token's `ctx` from the authreply, and since DEV-514 checks it
+    /// against the request through the jti MAC. A `ctx` changed on the way (by
+    /// the broker) fails there: `ext/token` answers the requester 401, the app
+    /// is not told. So: no trimming, no normalising, and `note` is not echoed.
     #[serde(skip_serializing_if = "Option::is_none")]
     ctx: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -248,7 +252,8 @@ pub fn allow(event: &Event, app: &KeyPair, eid_b64: &str, pid: &str, scope: &str
         pid,
         iss: b64(&app.public_bytes()),
         scope: session.seal(&granted),
-        // 1..64 as the HEM requires; anything else would be dropped there, so it is not sent
+        // 1..64 as the HEM requires, exactly as received; outside that range the
+        // request itself could not have carried it, so nothing is sent (DEV-514)
         ctx: event.ctx.as_deref().filter(|c| !c.is_empty() && c.len() <= CTX_MAX),
         actx,
     };

@@ -23,7 +23,7 @@
     </div>
     <div>
       <Switch label="Lock with biometrics" hint="Face, fingerprint or screen lock on launch and after time away" bind:checked={app.settings.biometric_lock} />
-      <Switch label="Lock when in background" hint="Ask again after switching apps" bind:checked={app.settings.lock_on_background} />
+      <Switch label="Lock when in background" hint="Ask again after switching apps, or after 5 min untouched" bind:checked={app.settings.lock_on_background} />
     </div>
   </div>
   <div class="screen-actions">

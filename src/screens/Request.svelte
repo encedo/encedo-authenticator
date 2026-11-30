@@ -22,6 +22,32 @@
   const pct = $derived(Math.round((left / total) * 100));
   $effect(() => { if (req && left === 0) app.expire(id); });
 
+  // The details in two columns: a long or mono value takes a full row, short
+  // ones sit in pairs, and one left without a partner takes the full row too,
+  // so the grid never shows an empty cell.
+  type Cell = { dt: string; dd: string; mono?: boolean; wide?: boolean; truncate?: boolean };
+  const cells = $derived.by(() => {
+    if (!req) return [] as Cell[];
+    const out: Cell[] = [];
+    // DEV-512: the requester's own words, plain text, not verified
+    if (req.note) out.push({ dt: "Says it is for", dd: req.note, wide: true, truncate: true });
+    // DEV-511: what the requester demands for Allow (ctx)
+    if (req.uv) out.push({ dt: "Allow needs", dd: req.uv === "bio" ? "Your fingerprint or face, not the PIN" : "Your confirmation on this phone", wide: true });
+    out.push({ dt: "Module", dd: req.module_label || shortPid(req.pid) });
+    out.push({ dt: "Host", dd: req.host, mono: true });
+    for (const d of req.details) out.push({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono });
+    if (req.issuer) {
+      out.push({ dt: "Asked from", dd: `${req.issuer.city}, ${req.issuer.country}` });
+      out.push({ dt: "Address", dd: req.issuer.ip, mono: true });
+    }
+    let run = 0;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].wide) { if (run % 2) out[i - 1].wide = true; run = 0; } else run++;
+    }
+    if (run % 2) out[out.length - 1].wide = true;
+    return out;
+  });
+
   const periodLabel = $derived(PERIODS.find((p) => p.secs === period)?.label ?? "");
   const allowLabel = $derived(
     !req ? "" : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}` : req.ask_period ? `Allow for ${periodLabel}` : "Allow",
@@ -43,24 +69,10 @@
 
       <div class="card asking">
         <div class="card-head"><span>scope</span><span class="v truncate">{req.scope}</span></div>
-        <dl class="status-grid">
-          {#if req.note}
-            <!-- DEV-512: the requester's own words, plain text, not verified -->
-            <div class="wide"><dt>Says it is for</dt><dd class="truncate">{req.note}</dd></div>
-          {/if}
-          {#if req.uv}
-            <!-- DEV-511: what the requester demands for Allow (ctx) -->
-            <div class="wide"><dt>Allow needs</dt><dd>{req.uv === "bio" ? "Your fingerprint or face, not the PIN" : "Your confirmation on this phone"}</dd></div>
-          {/if}
-          <div><dt>Module</dt><dd>{req.module_label || shortPid(req.pid)}</dd></div>
-          <div><dt>Host</dt><dd class="mono">{req.host}</dd></div>
-          {#each req.details as d}
-            <div class:wide={d.mono}><dt>{d.label}</dt><dd class:mono={d.mono}>{d.value}</dd></div>
+        <dl class="status-grid laid">
+          {#each cells as c}
+            <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono} class:truncate={c.truncate}>{c.dd}</dd></div>
           {/each}
-          {#if req.issuer}
-            <div><dt>Asked from</dt><dd>{req.issuer.city}, {req.issuer.country}</dd></div>
-            <div><dt>Address</dt><dd class="mono">{req.issuer.ip}</dd></div>
-          {/if}
         </dl>
       </div>
 

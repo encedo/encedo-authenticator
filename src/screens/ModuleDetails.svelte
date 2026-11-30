@@ -38,10 +38,10 @@
       </div>
       <div class="card">
         <dl class="status-grid">
-          <div><dt>Host</dt><dd class="mono">{m.host}</dd></div>
-          <div><dt>Account</dt><dd>{m.email || m.user || "—"}</dd></div>
           <div><dt>Paired</dt><dd>{fmtDate(m.paired_at)}</dd></div>
           <div><dt>Answers</dt><dd>{answers.length}</dd></div>
+          <div class="wide"><dt>Host</dt><dd class="mono">{m.host}</dd></div>
+          <div class="wide"><dt>Account</dt><dd>{m.email || m.user || "—"}</dd></div>
           <div class="wide">
             <dt class="between"><span>KID</span><button class="copy" class:done={copied === "kid"} onclick={() => copy("kid", m.aid)}>{copied === "kid" ? "Copied" : "Copy"}</button></dt>
             <dd class="mono">{m.aid}</dd>

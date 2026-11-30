@@ -147,7 +147,8 @@ const TYPE_ECDSA: u32 = 1 << 10;
 const TYPE_CERT: u32 = 1 << 9;
 const KEYS_MASK: u32 = 0x00ff;
 
-/// v1 `keytype2string`: flags then the curve or algorithm, comma separated.
+/// v1 `keytype2string`: flags then the curve or algorithm, comma separated
+/// (with a space, so a narrow screen wraps between words, not inside one).
 pub fn keytype_to_string(t: u32) -> String {
     let mut parts: Vec<&str> = Vec::new();
     if t & TYPE_ATTESTED != 0 {
@@ -171,7 +172,7 @@ pub fn keytype_to_string(t: u32) -> String {
     if !alg.is_empty() {
         parts.push(alg);
     }
-    parts.join(",")
+    parts.join(", ")
 }
 
 #[cfg(test)]
@@ -192,7 +193,7 @@ mod tests {
         let meta = encedo_protocol::codec::b64(br#"{"t":"AC16","l":"PGP main"}"#);
         let v = describe(&format!("keymgmt:use:2ba3#{meta}"));
         assert_eq!(v.phrase, "use key PGP main");
-        assert_eq!(v.details[1].value, "PKEY,ECDH,ExDSA,ED25519");
+        assert_eq!(v.details[1].value, "PKEY, ECDH, ExDSA, ED25519");
         assert!(v.known);
         assert!(!describe("weird:thing").known);
     }

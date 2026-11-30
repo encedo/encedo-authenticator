@@ -51,8 +51,8 @@
     <div class="card asking">
       <div class="card-head"><span>Request</span><span class="v">auth:ext:pair</span></div>
       <dl class="status-grid">
-        <div><dt>Host</dt><dd class="mono">{preview.hostname || "—"}</dd></div>
-        <div><dt>Account</dt><dd>{preview.email || preview.user || "—"}</dd></div>
+        <div class="wide"><dt>Host</dt><dd class="mono">{preview.hostname || "—"}</dd></div>
+        <div class="wide"><dt>Account</dt><dd>{preview.email || preview.user || "—"}</dd></div>
         <div><dt>Asked from</dt><dd>{preview.issuer ? `${preview.issuer.city}, ${preview.issuer.country}` : "unknown place"}</dd></div>
         <div><dt>Address</dt><dd class="mono">{preview.issuer?.ip ?? "—"}</dd></div>
       </dl>

@@ -20,5 +20,5 @@ Zasady projektu:
 - Backend `api.encedo.com/notify` zostaje bez zmian poza nadawcą push (FCM HTTP v1) i endpointem odświeżania tokena.
 - Sekrety (`keystore.jks`, `build.json`, klucze API) nie trafiają do repo.
 - Styl UI: tokeny z rkv.pl (sealed = zweryfikowane/Allow, exposed = błąd/Deny), bez gradientów i animacji dekoracyjnych z v1.
-- Maszyny: Android buduje `ssh vostro` (`source ~/.android-env.sh`), iOS buduje `ssh macmini` (zsh, PATH z `~/.zshenv`). Szczegóły w `../encedo-authenticator-private/ENVIRONMENT.md`.
+- Maszyny: Android buduje `ssh um790` (`source ~/.android-env.sh`), iOS buduje `ssh macmini` (zsh, PATH z `~/.zshenv`). Szczegóły w `../encedo-authenticator-private/ENVIRONMENT.md`.
 - Komunikacja z użytkownikiem po polsku; kod, identyfikatory i commity po angielsku.

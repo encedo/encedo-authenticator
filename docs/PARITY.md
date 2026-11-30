@@ -85,7 +85,7 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 
 | Element | Stan | Uwagi |
 |---|---|---|
-| Build Android w GitHub Actions | ✅ | każdy push na `main`: APK `.dev` podpisany kluczem z vostro (sideload, opcjonalnie pre-release) i AAB `.v2`; vostro jako zapas (`scripts/vostro-dev-apk.sh`) |
+| Build Android w GitHub Actions | ✅ | każdy push na `main`: APK `.dev` podpisany kluczem z um790 (sideload, opcjonalnie pre-release) i AAB `.v2`; um790 jako zapas (`scripts/um790-dev-apk.sh`) |
 | Wymuszona aktualizacja po incydencie | ✅ 🧪 | **[v2]** Play In-App Updates: `inAppUpdatePriority` ≥ 4 blokuje starą wersję pełnoekranową planszą, 1–3 daje pasek na Now; werdykt zapamiętany, więc odcięcie sieci go nie omija. Na iOS brak odpowiednika — do zrobienia przez `itunes.apple.com/lookup` po publikacji |
 | Podpis kluczem upload, AAB do Play | ⬜ | czeka na aktywację konta Google RKV: nowy listing, klucz upload (sekrety `UPLOAD_*`), wpisy Firebase dla `…android.v2` / `…ios.v2` |
 | iOS — na telefonie | ✅ | iPhone 15 Pro (iOS 26.6.1), podpis darmowym zespołem: parowanie, biometria, magazyn na Keychainie, skaner, odpytywanie brokera |

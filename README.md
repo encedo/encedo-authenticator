@@ -14,7 +14,7 @@ npm install
 npm run dev                 # frontend alone in a browser, http://localhost:1420
 npm run dev -- --host       # same, reachable from a phone on the LAN
 cargo tauri dev             # desktop window with the Rust core
-cargo tauri android dev     # on vostro, with the emulator running
+cargo tauri android dev     # on um790, with the emulator running
 ```
 
 While the mockup lasts, `?demo=<screen>&theme=dark` opens any screen directly

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Stop everything a build session leaves behind on vostro: the emulator (which
+# Stop everything a build session leaves behind on um790: the emulator (which
 # burns CPU while idle, and far more with the camera open), adb, the Gradle
 # daemon and the Kotlin compile daemons. Run at the end of every session:
-#   ssh vostro 'bash ~/develop/encedo-authenticator/scripts/vostro-clean.sh'
-# Leaves the Windows VM (qemu-system-x86_64, started at boot) and desktop apps alone.
+#   ssh um790 'bash ~/develop/encedo/encedo-authenticator/scripts/um790-clean.sh'
+# Leaves the incus VMs (/opt/incus/bin/qemu-system-x86_64) and desktop apps alone:
+# only the emulator's qemu-system-x86_64-headless is stopped.
 set -u
 source ~/.android-env.sh 2>/dev/null || true
 adb emu kill >/dev/null 2>&1 && sleep 3
 adb kill-server >/dev/null 2>&1
-for d in ~/develop/encedo-authenticator/src-tauri/gen/android ~/develop/encedo-authenticator-dev/src-tauri/gen/android; do
+for d in ~/develop/encedo/encedo-authenticator/src-tauri/gen/android ~/develop/encedo/encedo-authenticator-dev/src-tauri/gen/android; do
   [ -x "$d/gradlew" ] && (cd "$d" && ./gradlew --stop -q >/dev/null 2>&1)
 done
 # Whatever survived the polite requests. Patterns avoid matching this shell's own command line.

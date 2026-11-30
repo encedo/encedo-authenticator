@@ -78,6 +78,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--sealed); ou
 .ellipsis { overflow-wrap: anywhere; }
 
 /* ---- screen shell ---------------------------------------------------- */
+/* Android pads natively (MainActivity), so the WebView's own insets are not added again. */
+html.android { --safe-top: 0px; --safe-bottom: 0px; }
 #app { height: 100%; display: flex; flex-direction: column; }
 .screen { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-top: var(--safe-top); }
 .screen-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 var(--pad) 24px; display: flex; flex-direction: column; gap: 22px; }
@@ -86,6 +88,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--sealed); ou
    pushes its top out of the scroll box and clips it beyond reach. */
 .screen-body.centered { justify-content: safe center; padding-top: 24px; }
 .screen-actions { display: flex; flex-direction: column; gap: 10px; padding: 12px var(--pad) calc(12px + var(--safe-bottom)); border-top: 1px solid var(--rule); background: var(--ground); }
+/* Above the tab bar the bottom inset is the tab bar's, not the button's. */
+#app:has(> .nav) .screen-actions { padding-bottom: 12px; }
 .screen-actions.row { flex-direction: row; }
 .screen-actions.row > * { flex: 1; }
 .screen-actions.row > .exposed:first-child { flex: 0 0 38%; }
@@ -195,10 +199,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--sealed); ou
 .records .rowbtn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; min-height: 56px; cursor: pointer; color: inherit; font: inherit; }
 .records .rowbtn:active { background: var(--sunken); }
 .records .rowbtn:focus-visible { outline: 2px solid var(--sealed); outline-offset: -2px; }
-.records .main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.records .name { font-weight: 600; font-size: 15px; }
+.records .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.records .name { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
 .records .sub { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.records .when { font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; text-align: right; }
+.records .when { flex: none; font-family: var(--mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; text-align: right; }
 .records .chev { width: 16px; height: 16px; flex: none; stroke: var(--rule-firm); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .empty { padding: 26px 16px; color: var(--muted); font-size: 14px; }
 

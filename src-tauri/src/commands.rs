@@ -230,13 +230,13 @@ pub async fn pair_scan(core: State<'_, Core>, raw: String) -> Res<PairingPreview
 
 #[tauri::command]
 pub async fn pair_confirm(core: State<'_, Core>, label: String, fid: Option<String>) -> Res<ModuleView> {
-    let fid = fid.or(map(core.push_token())?).unwrap_or_else(|| "no-push-token".into());
+    let fid = fid.or(map(core.push_token())?).unwrap_or_else(|| crate::core::NO_PUSH_TOKEN.into());
     map(core.pair_confirm(&label, &fid).await)
 }
 
 #[tauri::command]
 pub async fn pair_refuse(core: State<'_, Core>, fid: Option<String>) -> Res<()> {
-    let fid = fid.or(map(core.push_token())?).unwrap_or_else(|| "no-push-token".into());
+    let fid = fid.or(map(core.push_token())?).unwrap_or_else(|| crate::core::NO_PUSH_TOKEN.into());
     map(core.pair_refuse(&fid).await)
 }
 
@@ -332,4 +332,9 @@ pub fn push_payload(core: State<'_, Core>, encedo: String) -> Res<bool> {
 #[tauri::command]
 pub async fn push_token_changed(core: State<'_, Core>, token: String) -> Res<()> {
     map(core.push_token_changed(&token).await)
+}
+
+#[tauri::command]
+pub fn push_status(core: State<'_, Core>) -> Res<crate::core::PushStatus> {
+    map(core.push_status())
 }

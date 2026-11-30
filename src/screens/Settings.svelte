@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, fmtDateTime } from "../lib/state.svelte";
+  import { app, fmtDate, fmtDateTime } from "../lib/state.svelte";
   import { demoScopes, scopeTitle } from "../lib/mock";
   import Masthead from "../lib/Masthead.svelte";
   import Switch from "../lib/Switch.svelte";
@@ -37,6 +37,7 @@
   // development build can pretend Play said something.
   let isDev = $state(false);
   onMount(async () => {
+    void app.loadPushStatus();
     if (inTauri) isDev = (await api.appInfo().catch(() => null))?.version.includes("-dev.") ?? false;
   });
 
@@ -46,9 +47,19 @@
     setTimeout(() => (copied = false), 2000);
   }
 
+  // Push in the terms that matter: will a request wake this phone.
+  const behind = $derived(app.pushStatus?.modules.filter((m) => !m.current) ?? []);
+  const pushOff = $derived(app.push.permission === "denied");
+  const pushBroken = $derived(app.push.status === "error" || (inTauri && app.push.status !== "pending" && !app.push.token));
   const pushWord = $derived(
-    app.push.status === "registered" ? "registered" : app.push.status === "pending" ? "registering" : app.push.status === "unavailable" ? "not on this platform" : app.push.status,
+    !inTauri ? "mockup" : app.push.status === "unavailable" ? "not on this build" : pushOff ? "off" : pushBroken ? "not registered" : app.push.status === "pending" ? "starting" : behind.length ? "needs attention" : "working",
   );
+  const pushSafe = $derived(pushWord === "working");
+  let retrying = $state(false);
+  async function retryToken() {
+    retrying = true;
+    try { await app.tellPushToken(); } finally { retrying = false; }
+  }
   // Android opens a window after one confirmation; iOS asks on every use.
   const window = $derived(
     app.storeStatus?.window_seconds ? `for ${app.storeStatus.window_seconds} s after your confirmation` : "only when you confirm, every time",
@@ -96,6 +107,9 @@
       {#if app.settings.biometric_lock}
         <Switch label="Confirm every Allow" hint="Ask for your fingerprint again before an answer is sent; the PIN only on a phone without one" bind:checked={app.settings.confirm_each_allow} onchange={() => app.saveSettings()} />
       {/if}
+      {#if isDev}
+        <Switch label="Allow screenshots" hint="Development build only: screenshots, and the app's picture in recent apps. A release never allows them." checked={app.allowCapture} onchange={() => app.setAllowCapture(!app.allowCapture)} />
+      {/if}
     </div>
     <div class="field">
       <span class="label">Appearance</span>
@@ -135,79 +149,45 @@
         {/if}
       </div>
     {/if}
-    <div class="card" class:exposed={app.push.status === "error" || app.push.permission === "denied"}>
+    <div class="card" class:exposed={inTauri && !pushSafe && app.push.status !== "pending"}>
       <div class="card-head">
-        <span>Push
+        <span>Notifications
           <Help
-            label="About push"
+            label="About notifications"
             parts={[
-              { term: "What it is for", text: "The broker wakes this app when a module asks for something. Without it, requests are only seen while the app is open." },
-              { term: "The token", text: "The name the notification service knows this phone by. It goes to the broker when you pair, and again whenever it changes." },
-              { term: "Testing it", text: "Paste the token into Firebase console, Messaging, Send test message. Everything that arrives lands in the history." },
+              { term: "What they are for", text: "When a module asks for something, the broker wakes this phone through Google's push service. Without it, a request is only seen while the app is open." },
+              { term: "The token", text: "The address the push service gives this phone. Every module you pair gets it, and the service changes it now and then; this app then hands the new one to every module." },
+              { term: "Needs attention", text: "A module still has an old token, so its requests do not wake this phone. The broker cannot take a new token yet; pairing that module again fixes it." },
             ]}
           />
         </span>
-        <span class="v" class:safe={app.push.status === "registered"}>{pushWord}</span>
+        <span class="v" class:safe={pushSafe}>{pushWord}</span>
       </div>
       <dl class="status-grid">
-        <div><dt>Provider</dt><dd class="mono">fcm</dd></div>
-        <div><dt>Permission</dt><dd class:risk={app.push.permission === "denied"}>{app.push.permission ?? (inTauri ? "not asked" : "n/a")}</dd></div>
-        <div class="wide">
+        <div><dt>Permission</dt><dd class:risk={pushOff}>{app.push.permission === "granted" ? "allowed" : pushOff ? "not allowed" : inTauri ? "not asked yet" : "n/a"}</dd></div>
+        <div><dt>Last arrived</dt><dd>{app.pushStatus?.last_push ? fmtDateTime(app.pushStatus.last_push) : "nothing yet"}</dd></div>
+        <div>
           <dt class="between"><span>Token</span>{#if app.push.token}<button class="copy" class:done={copied} onclick={copyToken}>{copied ? "Copied" : "Copy"}</button>{/if}</dt>
-          <dd class:mono={!!app.push.token}>{app.push.token ?? (app.push.error ?? "—")}</dd>
+          <dd class:risk={pushBroken}>{app.push.token ? (app.pushStatus?.token_at ? `since ${fmtDate(app.pushStatus.token_at)}` : "issued") : (app.push.error ? "none" : "—")}</dd>
         </div>
+        <div><dt>Modules</dt><dd class:risk={behind.length > 0}>{app.pushStatus?.modules.length ? `${app.pushStatus.modules.length - behind.length} of ${app.pushStatus.modules.length} have it` : "none paired"}</dd></div>
       </dl>
+      {#if pushOff}
+        <div class="status-note">Notifications are off for this app in the phone's settings, so requests only show while it is open.</div>
+      {:else if pushBroken && app.push.error}
+        <div class="status-note">{app.push.error}</div>
+      {:else if behind.length}
+        <div class="status-note">{behind.map((m) => m.label).join(", ")} {behind.length === 1 ? "still has" : "still have"} this phone's old token, so {behind.length === 1 ? "its" : "their"} requests only show while the app is open. Pairing again fixes it until the broker can take a new token.</div>
+      {/if}
       {#if inTauri && app.push.permission !== "granted"}
-        <div class="card-foot"><span>Android 13+ asks once</span><button class="button quiet small" onclick={() => app.askPushPermission()}>Request permission</button></div>
-      {:else}
-        <div class="card-foot"><span>arrivals and token changes</span><button class="button quiet small" onclick={() => app.go({ name: "history" })}>In history</button></div>
+        <div class="card-foot"><span>the system asks once</span><button class="button quiet small" onclick={() => app.askPushPermission()}>Allow notifications</button></div>
+      {:else if behind.length}
+        <div class="card-foot"><span>offer the token again</span><button class="button quiet small" disabled={retrying} onclick={retryToken}>{retrying ? "Asking…" : "Try again"}</button></div>
       {/if}
     </div>
 
-    {#if inTauri}
-      <div class="card" class:exposed={!!app.lastRefresh?.error}>
-        <div class="card-head">
-          <span>Broker
-            <Help
-              label="About the broker"
-              parts={[
-                { term: "What it does", text: "api.encedo.com carries requests from a module to this phone and your answer back. It never sees a key or a decrypted scope." },
-                { term: "What is checked", text: "Every check asks for the modules paired here. Every one of them, and what came back, is in the history under Broker." },
-              ]}
-            />
-          </span>
-          <span class="v">{app.lastRefresh ? fmtDateTime(app.lastRefresh.at) : "not yet"}</span>
-        </div>
-        {#if app.lastRefresh}
-          <dl class="status-grid">
-            <div><dt>Waiting / shown</dt><dd>{app.lastRefresh.pending} / {app.lastRefresh.shown}</dd></div>
-            <div><dt>Modules asked for</dt><dd>{app.lastRefresh.pids.length || "none"}</dd></div>
-            {#if app.lastRefresh.error}<div class="wide"><dt>Error</dt><dd class="risk">{app.lastRefresh.error}</dd></div>{/if}
-          </dl>
-        {/if}
-        <div class="card-foot"><span>allbypid</span><button class="button quiet small" disabled={app.busy} onclick={() => app.refresh(false)}>Check now</button></div>
-      </div>
-
-      <div class="card" class:exposed={!!app.health?.broken_at}>
-        <div class="card-head">
-          <span>History
-            <Help
-              label="About the history"
-              parts={[
-                { term: "What is kept", text: "Ninety days of everything this phone did: answers, pairings, pushes, broker checks, launches and locks." },
-                { term: "Sealed", text: "Each answer, pairing and push carries a seal over the one before it. An edited or missing entry breaks the chain, and this card says so." },
-                { term: "Where it lives", text: "In the same encrypted file as your keys, on this phone only." },
-              ]}
-            />
-          </span>
-          <span class="v" class:safe={!!app.health && !app.health.broken_at}>{app.health ? (app.health.broken_at ? "chain broken" : "chain holds") : "—"}</span>
-        </div>
-        <dl class="status-grid">
-          <div><dt>Sealed entries</dt><dd>{app.health?.entries ?? 0}</dd></div>
-          <div><dt>Past 90 days</dt><dd>{app.health?.pruned ?? 0} dropped</dd></div>
-        </dl>
-        <div class="card-foot"><span>answers, pushes, the trail</span><button class="button quiet small" onclick={() => app.go({ name: "history" })}>Open history</button></div>
-      </div>
+    {#if isDev || !inTauri}
+      <div class="section-rule"><span>Developer sections</span></div>
     {/if}
 
     {#if !inTauri}
@@ -236,10 +216,6 @@
           <button onclick={() => app.simulateUpdate("recommended")}>Recommended</button>
           <button onclick={() => app.simulateUpdate("critical")}>Blocking</button>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><span>Screenshots</span><span class="v">development build</span></div>
-        <Switch label="Allow screenshots" hint="For test screenshots only; the app also shows in recents. Off, as in the release." checked={app.allowCapture} onchange={() => app.setAllowCapture(!app.allowCapture)} />
       </div>
     {/if}
 

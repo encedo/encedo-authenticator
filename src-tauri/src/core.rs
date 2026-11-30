@@ -94,6 +94,27 @@ impl serde::Serialize for CoreError {
 
 // ---- views -----------------------------------------------------------------
 
+/// What pairing sends as the push token when the system gave none.
+pub const NO_PUSH_TOKEN: &str = "no-push-token";
+
+/// Push as the Settings card shows it.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct PushStatus {
+    /// When the push service handed this phone its current token.
+    pub token_at: Option<u64>,
+    pub modules: Vec<PushModule>,
+    /// The last push that arrived, from the history.
+    pub last_push: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct PushModule {
+    pub pid: String,
+    pub label: String,
+    /// The broker holds this phone's current token for this module.
+    pub current: bool,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct ModuleView {
     pub pid: String,
@@ -795,6 +816,7 @@ impl Core {
             email: p.code.email.clone(),
             iat: now(),
             last_used: None,
+            push_token: (fid != NO_PUSH_TOKEN).then(|| fid.to_string()),
         };
         let view = ModuleView::from(&record);
         let aid = record.aid.clone();
@@ -811,7 +833,14 @@ impl Core {
                 .mono("pid", paired.pid.clone())
                 .mono("This phone's key", aid),
         )?;
-        let _ = self.with_store(|s| s.update(|d| d.push_token = Some(fid.to_string())));
+        if fid != NO_PUSH_TOKEN {
+            let _ = self.with_store(|s| s.update(|d| {
+                if d.push_token.as_deref() != Some(fid) {
+                    d.push_token = Some(fid.to_string());
+                    d.push_token_at = Some(now());
+                }
+            }));
+        }
         Ok(view)
     }
 
@@ -1144,37 +1173,87 @@ impl Core {
         Ok(v.get("event").is_some())
     }
 
-    /// Remember the push token; the [v2] broker endpoint is called when it
-    /// exists (404 from today's backend is not an error).
+    /// The push token the system has now. Every module whose broker entry
+    /// holds another one is offered it ([v2] endpoint; 404 from today's
+    /// backend is not an error), and asked again on the next call until it
+    /// takes it. A new token, or one a module took, goes in the history.
     pub async fn push_token_changed(&self, fid: &str) -> Result<(), CoreError> {
-        let same = self.with_store(|s| Ok(s.data.push_token.as_deref() == Some(fid)))?;
-        if same {
+        let (new, stale) = self.with_store(|s| {
+            let d = &s.data;
+            let new = d.push_token.as_deref() != Some(fid);
+            let stale: Vec<ModuleRecord> = d.modules.iter().filter(|m| m.push_token.as_deref().or(d.push_token.as_deref()) != Some(fid)).cloned().collect();
+            Ok((new, stale))
+        })?;
+        if new {
+            self.with_store(|s| s.update(|d| {
+                // Records from before per-module tokens hold the old one.
+                let old = d.push_token.clone();
+                for m in d.modules.iter_mut().filter(|m| m.push_token.is_none()) {
+                    m.push_token = old.clone();
+                }
+                d.push_token = Some(fid.to_string());
+                d.push_token_at = Some(now());
+            }))?;
+        }
+        if stale.is_empty() && !new {
             return Ok(());
         }
-        let modules = self.with_store(|s| Ok(s.data.modules.clone()))?;
         let mut told: Vec<String> = Vec::new();
-        for m in modules {
+        let mut took = 0;
+        for m in stale {
             let Some(secret) = b64_decode_32(&m.aid_prv) else { continue };
             let app = KeyPair::from_secret(secret);
-            let Ok(session) = self.client.session(&m.aid).await else { continue };
+            let Ok(session) = self.client.session(&m.aid).await else {
+                told.push(format!("{}: broker unreachable", m.label));
+                continue;
+            };
             let mut nonce = [0u8; 32];
             OsRng.fill_bytes(&mut nonce);
             if let Ok(body) = unpair::token_body(&m.pid, &session.epk, &app, &nonce, fid) {
                 let said = match self.client.push_token(&body).await {
-                    Ok(()) => "accepted".to_string(),
+                    Ok(()) => {
+                        took += 1;
+                        let pid = m.pid.clone();
+                        self.with_store(|s| s.update(|d| {
+                            if let Some(r) = d.modules.iter_mut().find(|r| r.pid == pid) {
+                                r.push_token = Some(fid.to_string());
+                            }
+                        }))?;
+                        "accepted".to_string()
+                    }
                     Err(NotifyError::Expired) => "404, the endpoint is not deployed yet".into(),
                     Err(e) => format!("refused: {e}"),
                 };
                 told.push(format!("{}: {said}", m.label));
             }
         }
-        self.record(
-            Note::new("push.token_changed", Family::Push, Level::Plain, "Push token changed")
-                .about(if told.is_empty() { "no module to tell".to_string() } else { told.join(" · ") })
-                .mono("New token", fid.to_string())
-                .field("Modules told", told.len().to_string()),
-        )?;
-        self.with_store(|s| s.update(|d| d.push_token = Some(fid.to_string())))
+        // A retry that changed nothing stays out of the history.
+        if new || took > 0 {
+            self.record(
+                Note::new("push.token_changed", Family::Push, Level::Plain, if new { "Push token changed" } else { "Push token taken" })
+                    .about(if told.is_empty() { "no module to tell".to_string() } else { told.join(" · ") })
+                    .mono("New token", fid.to_string())
+                    .field("Modules told", told.len().to_string())
+                    .field("Modules that took it", took.to_string()),
+            )?;
+        }
+        Ok(())
+    }
+
+    /// What the Settings card says about push: when the token came, and which
+    /// modules would wake this phone with it.
+    pub fn push_status(&self) -> Result<PushStatus, CoreError> {
+        self.with_store(|s| {
+            let d = &s.data;
+            let current = d.push_token.as_deref();
+            let modules = d
+                .modules
+                .iter()
+                .map(|m| PushModule { pid: m.pid.clone(), label: m.label.clone(), current: current.is_some() && m.push_token.as_deref().or(current) == current })
+                .collect();
+            let last_push = d.audit.iter().rev().find(|e| e.kind == "push.received" || e.kind == "push.tapped").map(|e| e.at);
+            Ok(PushStatus { token_at: d.push_token_at, modules, last_push })
+        })
     }
 }
 

@@ -179,6 +179,11 @@ pub struct ModuleRecord {
     pub iat: u64,
     #[serde(default)]
     pub last_used: Option<u64>,
+    /// The push token the broker holds for this module: the one given when
+    /// pairing, or a later one it accepted. `None` in records from before this
+    /// was kept, which means [`Data::push_token`] at that time.
+    #[serde(default)]
+    pub push_token: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -374,9 +379,13 @@ pub struct Data {
     pub pruned_seal: String,
     #[serde(default)]
     pub pruned: u64,
-    /// Push token last sent to the broker, to notice rotations.
+    /// The push token this phone has now, to notice rotations. Which module
+    /// knows it is in [`ModuleRecord::push_token`].
     #[serde(default)]
     pub push_token: Option<String>,
+    /// When the push service handed this phone that token, unix seconds.
+    #[serde(default)]
+    pub push_token_at: Option<u64>,
     /// Event ids already answered or discarded, so a stale `allbypid` does not
     /// show them again. Pruned to the last 200.
     #[serde(default)]
@@ -640,7 +649,7 @@ mod tests {
         assert_eq!(s.data, Data::default());
         s.update(|d| {
             d.settings.onboarded = true;
-            d.modules.push(ModuleRecord { pid: "p".into(), eid: "e".into(), aid: "a".into(), aid_prv: "s".into(), label: "L".into(), host: "h".into(), user: "u".into(), email: "".into(), iat: 1, last_used: None });
+            d.modules.push(ModuleRecord { pid: "p".into(), eid: "e".into(), aid: "a".into(), aid_prv: "s".into(), label: "L".into(), host: "h".into(), user: "u".into(), email: "".into(), iat: 1, last_used: None, push_token: None });
             d.record(entry(2, "request.granted", Family::Answers, "Unlock a drive"));
         })
         .unwrap();

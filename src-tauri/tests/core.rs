@@ -715,18 +715,31 @@ async fn a_new_push_token_is_offered_to_the_module_and_a_missing_endpoint_is_tol
     // The token from pairing is already on file: nothing to say.
     f.core.push_token_changed("fid-abc").await.expect("same token");
     assert_eq!(f.broker.count("POST", "/notify/session"), 0);
+    let st = f.core.push_status().expect("status");
+    assert!(st.token_at.is_some() && st.modules.iter().all(|m| m.current), "{st:?}");
 
+    // A new token the broker cannot take yet: kept, and the module is behind.
     f.core.push_token_changed("fid-new").await.expect("404 is not an error");
     assert_eq!(f.core.push_token().expect("token"), Some("fid-new".into()));
+    assert!(!f.core.push_status().expect("status").modules[0].current);
 
-    f.core.push_token_changed("fid-newer").await.expect("token accepted");
+    // The same token again asks again, because the module still lacks it; this
+    // time the broker takes it and the module is current.
+    f.core.push_token_changed("fid-new").await.expect("token accepted");
     let (pid, fid) = f.hem.check_token_body(&f.broker.last("POST", "/subscribers/token").json()).expect("proof");
-    assert_eq!((pid.as_str(), fid.as_str()), (PID, "fid-newer"));
+    assert_eq!((pid.as_str(), fid.as_str()), (PID, "fid-new"));
+    assert_eq!(f.broker.count("POST", "/subscribers/token"), 2);
+    assert!(f.core.push_status().expect("status").modules[0].current);
+
+    // Nothing left to tell: no call, no entry.
+    f.core.push_token_changed("fid-new").await.expect("nothing to do");
     assert_eq!(f.broker.count("POST", "/subscribers/token"), 2);
     let entries = f.of_kind("push.token_changed");
-    assert_eq!(entries.len(), 2);
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert_eq!(entries[0].title, "Push token taken");
+    assert_eq!(f.field(&entries[0], "Modules that took it"), "1");
     assert!(entries[1].summary.contains("404, the endpoint is not deployed yet"), "{:?}", entries[1]);
-    assert_eq!(f.field(&entries[0], "New token"), "fid-newer");
+    assert_eq!(f.field(&entries[1], "New token"), "fid-new");
 }
 
 #[tokio::test]

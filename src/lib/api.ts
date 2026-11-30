@@ -32,6 +32,8 @@ export interface LogEntry {
   seal: string;
 }
 /** Whether the sealed chain still holds, and where it starts. */
+export interface PushModule { pid: string; label: string; current: boolean }
+export interface PushStatus { token_at: number | null; modules: PushModule[]; last_push: number | null }
 export interface AuditHealth { entries: number; pruned: number; broken_at: string | null }
 export interface AnswerView { outcome: Outcome; title: string; detail: string }
 export interface Settings { biometric_lock: boolean; lock_on_background: boolean; theme: "system" | "light" | "dark"; onboarded: boolean; /** DEV-512: ask again on every Allow. */ confirm_each_allow: boolean }
@@ -128,4 +130,5 @@ export const api = {
   diagClear: () => call<void>("diag_clear"),
   pushPayload: (encedo: string) => call<boolean>("push_payload", { encedo }),
   pushTokenChanged: (token: string) => call<void>("push_token_changed", { token }),
+  pushStatus: () => call<PushStatus>("push_status"),
 };

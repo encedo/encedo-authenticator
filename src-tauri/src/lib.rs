@@ -239,6 +239,7 @@ pub fn run() {
             commands::module_unpair,
             commands::push_payload,
             commands::push_token_changed,
+            commands::push_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

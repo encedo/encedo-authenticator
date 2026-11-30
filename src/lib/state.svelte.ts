@@ -1,5 +1,5 @@
 import type { Settings } from "./api";
-import { api, ApiError, type AnswerView, type AuditHealth, type Family, type LogEntry, type ModuleView, type Outcome, type PairingPreview, type RefreshReport, type RequestView, type StoreStatus, type UpdateStatus } from "./api";
+import { api, ApiError, type AnswerView, type AuditHealth, type PushStatus, type Family, type LogEntry, type ModuleView, type Outcome, type PairingPreview, type RefreshReport, type RequestView, type StoreStatus, type UpdateStatus } from "./api";
 import { biometricAuth, biometricStatus, inTauri, trace, requestPushPermission, setPrivacy, startPush, uncover, type PushMessage, type PushState } from "./native";
 import * as mock from "./mock";
 import { listen } from "@tauri-apps/api/event";
@@ -45,6 +45,8 @@ class AppState {
   /** The commentary, fetched only when the History screen asks for it. */
   traceLog = $state<LogEntry[]>([]);
   health = $state<AuditHealth | null>(null);
+  /** Which modules would wake this phone with its current push token. */
+  pushStatus = $state<PushStatus | null>(null);
   /** Whether the storage is open, and what protects its key. */
   storeStatus = $state<StoreStatus | null>(null);
   /** Whether this build may still be used. */
@@ -121,17 +123,17 @@ class AppState {
     void this.checkPairLink();
     void this.checkUpdate();
     this.push = await startPush({
-      onToken: (token) => { this.push = { ...this.push, status: "registered", token }; void api.pushTokenChanged(token).catch(() => {}); },
+      onToken: (token) => { this.push = { ...this.push, status: "registered", token }; void this.tellPushToken(); },
       onMessage: (m) => {
         // The payload is evidence of what the module asked for, so it goes into
         // the journal before anything is done about it; the History screen is
         // where it is read back.
-        void api.logPush(m.title, m.body, Object.keys(m.data).length ? JSON.stringify(m.data) : undefined, !!m.tapped).catch(() => {});
+        void api.logPush(m.title, m.body, Object.keys(m.data).length ? JSON.stringify(m.data) : undefined, !!m.tapped).catch(() => {}).then(() => this.loadPushStatus());
         void this.onPush(m);
       },
       onLifecycle: (state, awayMs) => this.onLifecycle(state, awayMs),
     });
-    if (this.push.token && this.storeStatus?.open) void api.pushTokenChanged(this.push.token).catch(() => {});
+    if (this.storeStatus?.open) void this.tellPushToken();
     if (this.storeStatus?.open && this.settings.onboarded && !this.settings.biometric_lock) void this.refresh();
   }
 
@@ -182,6 +184,7 @@ class AppState {
     this.log = log;
     this.syncPrivacy();
     void this.loadHealth();
+    void this.loadPushStatus();
   }
 
   private firstScreen(): Screen {
@@ -194,7 +197,7 @@ class AppState {
     try {
       this.storeStatus = await api.storeOpen();
       await this.loadStore();
-      if (this.push.token) void api.pushTokenChanged(this.push.token).catch(() => {});
+      void this.tellPushToken();
       return true;
     } catch (e) {
       const err = e as ApiError;
@@ -288,6 +291,19 @@ class AppState {
   async loadTrace() {
     if (!inTauri) return;
     try { this.traceLog = await api.log("trace" as Family); } catch { this.traceLog = []; }
+  }
+
+  /** Hand the current push token to the core, which offers it to every module
+   *  whose broker entry holds another one, then read back where that left us. */
+  async tellPushToken() {
+    if (!inTauri) return;
+    if (this.push.token && this.storeStatus?.open) await api.pushTokenChanged(this.push.token).catch(() => {});
+    await this.loadPushStatus();
+  }
+
+  async loadPushStatus() {
+    if (!inTauri || !this.storeStatus?.open) return;
+    this.pushStatus = await api.pushStatus().catch(() => this.pushStatus);
   }
 
   async loadHealth() {

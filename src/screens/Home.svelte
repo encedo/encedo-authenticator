@@ -110,7 +110,7 @@
       {:else}
         <!-- A first run lands here: say what to do instead of an empty card. -->
         <div class="status-note">No module is paired with this phone yet, so nothing can ask it.</div>
-        <div class="card-foot"><span>the Manager shows a code</span><button class="button quiet small" onclick={() => app.go({ name: "pair" })}>Pair a module</button></div>
+        <div class="card-foot"><span>first step</span><button class="button quiet small" onclick={() => app.go({ name: "pair" })}>Pair a module</button></div>
       {/if}
     </div>
   </div>

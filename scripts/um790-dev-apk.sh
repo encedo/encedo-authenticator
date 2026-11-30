@@ -11,10 +11,13 @@ rsync -a --delete --exclude node_modules --exclude 'src-tauri/target' --exclude 
 cd "$DEV"
 npm install --no-audit --no-fund
 # Every build gets a higher versionCode (Android refuses to update otherwise)
-# and a numbered file name (so Nextcloud sees a new file, not a cached one).
+# and a numbered file name. Same scheme as the Actions sideload job
+# (2100000 + run number), so local and cloud builds install over each other
+# in order: DEV_N=<number> picks it (e.g. the last Actions run + 1),
+# otherwise the local counter goes on from the last one.
 COUNTER=~/.encedo-dev-build
-N=$(( $(cat "$COUNTER" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$COUNTER"
-CODE=$(( 2000000 + N ))
+N=${DEV_N:-$(( $(cat "$COUNTER" 2>/dev/null || echo 0) + 1 ))}; echo "$N" > "$COUNTER"
+CODE=$(( 2100000 + N ))
 # identifier stays the production one here (Tauri looks for the Kotlin dir by it);
 # the .dev applicationId is set in build.gradle.kts below.
 cat > src-tauri/tauri.android.conf.json <<JSON

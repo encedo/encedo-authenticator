@@ -42,7 +42,7 @@ Bez A1–A3 nie ma sensu robić buildów produkcyjnych; bez A4 nie ma iOS.
 1. Sekrety na um790: `keystore.jks` i `keystore.properties` w `~/secrets/encedo-authenticator/`
    (przy wariancie A1a) albo nowy keystore (A1b). Sprawdzić w Play Console, czy konto ma
    Play App Signing i czy `keystore.jks` to klucz upload.
-2. Buildy z GitHub Actions (`.github/workflows/android.yml`, każdy push na `main` i ręcznie),
+2. Buildy z GitHub Actions (`.github/workflows/android.yml`, ręcznie i dla tagu `v*`; od 30 listopada 2026 nie przy każdym pushu, codzienne buildy testowe robi um790),
    przepis jak w encedo-chat, dwa osobne artefakty:
    - `android-sideload-…`: APK `.dev` podpisany kluczem deweloperskim z sekretów
      `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (opcjonalnie

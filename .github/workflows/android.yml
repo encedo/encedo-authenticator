@@ -1,13 +1,16 @@
-# Android builds, on every push to main and by hand. Same recipe as encedo-chat.
+# Android builds, by hand (Actions → Android → Run workflow) and for a pushed
+# release tag v*. Not on every push: day-to-day test builds are made on um790
+# (scripts/sync-um790.sh, then scripts/um790-dev-apk.sh). Same recipe as
+# encedo-chat.
 #
 # Two jobs after the tests, two artifacts, never mixed in one zip:
 #
 #   sideload  an APK a phone will install: the .dev build (package
 #             com.encedo.mobile.auth.android.dev, name "Encedo HEM Auth dev"),
-#             exactly what scripts/vostro-dev-apk.sh produces, SIGNED here with
+#             exactly what scripts/um790-dev-apk.sh produces, SIGNED here with
 #             the developer key from secrets. The signing key is the identity of
 #             every sideloaded install: a build signed with a different key will
-#             not update over the installed one. Use the same key vostro signs
+#             not update over the installed one. Use the same key um790 signs
 #             with (~/.android/debug.keystore) and both sources stay one app.
 #               ANDROID_KEYSTORE_B64       base64 -w0 of the .jks
 #               ANDROID_KEYSTORE_PASSWORD  store password
@@ -26,13 +29,13 @@
 #             Signing re-signs with the key it holds either way.
 #
 # Push needs GOOGLE_SERVICES_JSON (the raw google-services.json of the Firebase
-# project; the same file vostro's firebase.xml was made from). Without it the
+# project; the same file um790's firebase.xml is made from). Without it the
 # app builds and the job says so, but cannot register for push.
 #
 # versionCode: the Play build takes it from tauri.conf.json (2.0.0 -> 2000000)
-# or from the manual input; the sideload build uses 2100000 + run number, above
-# the vostro dev counter (2000000 + n), so an Actions build updates over a
-# vostro build, not the other way round.
+# or from the manual input; the sideload build uses 2100000 + run number, the
+# same scheme as um790's DEV_N, so builds from both install over each other
+# as long as the numbers go up.
 #
 # gen/android/buildSrc hard-codes `cargo tauri android android-studio-script`
 # (the project was initialised with cargo tauri), hence tauri-cli for cargo.
@@ -41,10 +44,7 @@ name: Android
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       prerelease:
@@ -182,7 +182,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
           python3 scripts/firebase-res.py "$RUNNER_TEMP/google-services.json"
 
-      # Mirrors scripts/vostro-dev-apk.sh: the identifier stays the production one
+      # Mirrors scripts/um790-dev-apk.sh: the identifier stays the production one
       # (Tauri finds the Kotlin sources by it); the .dev applicationId and the
       # name come from Gradle and strings.xml.
       - name: Dev flavour

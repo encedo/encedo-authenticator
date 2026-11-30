@@ -95,6 +95,11 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     private val supportedFormats = supportedFormats()
 
     private var savedInvoke: Invoke? = null
+    // [encedo] Whether a scan is still wanted. CameraX binds asynchronously; a
+    // cancel that lands before the bind (leaving the Pair screen at once, a
+    // pairing link arriving while the camera starts) found no provider to
+    // unbind, and the camera then opened behind a screen that had no scanner.
+    @Volatile private var scanWanted = false
     private var webViewBackground: Drawable? = null
     private var startZoom: Float? = null
 
@@ -159,6 +164,11 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
                     {
                         try {
                             val cameraProvider = cameraProviderFuture.get()
+                            this.cameraProvider = cameraProvider
+                            if (!scanWanted) {
+                                cameraProvider.unbindAll()
+                                return@addListener
+                            }
                             bindPreview(
                                 cameraProvider,
                                 if (cameraDirection == "front") CameraSelector.LENS_FACING_FRONT else CameraSelector.LENS_FACING_BACK
@@ -199,6 +209,12 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
                         preview,
                         imageAnalysis
                     )
+                    // [encedo] cancelled while binding: close again at once
+                    if (!scanWanted) {
+                        cameraProvider.unbindAll()
+                        camera = null
+                        return@runOnUiThread
+                    }
                     startZoom?.let { applyZoom(it) }
                 } catch (e: Exception) {
                     // TODO
@@ -209,15 +225,16 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     private fun dismantleCamera() {
         activity
             .runOnUiThread {
-                if (cameraProvider != null) {
-                    cameraProvider?.unbindAll()
-                    val parent = webView.parent as ViewGroup
-                    parent.removeView(previewView)
-                    parent.removeView(graphicOverlay)
-                    camera = null
-                    previewView = null
-                    graphicOverlay = null
-                }
+                // [encedo] unbind whatever is bound, and take the views away
+                // even when the provider was not ready yet (they were left
+                // over the webview before).
+                cameraProvider?.unbindAll()
+                val parent = webView.parent as ViewGroup
+                previewView?.let { parent.removeView(it) }
+                graphicOverlay?.let { parent.removeView(it) }
+                camera = null
+                previewView = null
+                graphicOverlay = null
             }
     }
 
@@ -238,6 +255,7 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
     }
 
     private fun destroy() {
+        scanWanted = false
         dismantleCamera()
         savedInvoke = null
         if (windowed) {
@@ -398,6 +416,7 @@ class BarcodeScannerPlugin(private val activity: Activity) : Plugin(activity),
             } else {
                 webViewBackground = null
                 startZoom = args.zoom
+                scanWanted = true
                 prepare(args.cameraDirection ?: "back", args.windowed)
                 configureCamera(getFormats(args))
             }

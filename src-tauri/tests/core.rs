@@ -191,7 +191,8 @@ async fn a_bad_link_is_refused_before_anything_is_sent() {
         pair_link(no_link),
     ] {
         let e = view(f.core.pair_scan(&bad).await.expect_err("bad link"));
-        assert_eq!(e.code, "bad_response", "{bad}: {e:?}");
+        assert_eq!(e.code, "bad_code", "{bad}: {e:?}");
+        assert!(!e.message.contains("broker"), "nothing was sent, so the broker is not named: {e:?}");
     }
     assert!(f.broker.seen().is_empty(), "nothing may be sent for a bad link: {:?}", f.broker.seen());
 }

@@ -41,6 +41,10 @@ pub enum NotifyError {
     Rejected(u16, String),
     #[error("unexpected answer from the broker: {0}")]
     BadResponse(String),
+    /// A scanned, pasted or linked pairing code this app cannot read. Found on
+    /// the phone, before anything is sent, so the broker is not named.
+    #[error("{0}")]
+    BadCode(String),
 }
 
 impl NotifyError {
@@ -56,6 +60,7 @@ impl NotifyError {
             NotifyError::Unavailable(_) => "unavailable",
             NotifyError::Rejected(..) => "rejected",
             NotifyError::BadResponse(_) => "bad_response",
+            NotifyError::BadCode(_) => "bad_code",
         }
     }
 }
@@ -89,7 +94,7 @@ impl PairingCode {
         if let Some(text) = pair_link_text(raw)? {
             let code = Self::parse_text(&text)?;
             if code.hash.trim().is_empty() {
-                return Err(NotifyError::BadResponse("the pairing link carries no hash; show a fresh code in the Manager".into()));
+                return Err(NotifyError::BadCode("the pairing link carries no hash; show a fresh code in the Manager".into()));
             }
             return Ok(code);
         }
@@ -101,10 +106,10 @@ impl PairingCode {
         let code: PairingCode = if raw.starts_with("https://") {
             PairingCode { link: raw.to_string(), hash: String::new(), user: String::new(), hostname: String::new(), email: String::new() }
         } else {
-            serde_json::from_str(raw).map_err(|_| NotifyError::BadResponse("this code is not an Encedo pairing code".into()))?
+            serde_json::from_str(raw).map_err(|_| NotifyError::BadCode("this code is not an Encedo pairing code".into()))?
         };
         if !link_allowed(&code.link) {
-            return Err(NotifyError::BadResponse("the pairing link is not https".into()));
+            return Err(NotifyError::BadCode("the pairing link is not https".into()));
         }
         Ok(code)
     }
@@ -118,7 +123,7 @@ pub const PAIR_SCHEME: &str = "encedo-auth";
 /// error when it is, but is not a pairing link this app can read. Only the
 /// transport is unwrapped: what the JSON says is checked by the caller.
 pub fn pair_link_text(raw: &str) -> Result<Option<String>, NotifyError> {
-    let bad = |why: &str| NotifyError::BadResponse(format!("this is not a pairing link: {why}"));
+    let bad = |why: &str| NotifyError::BadCode(format!("this is not a pairing link: {why}"));
     let Some((scheme, rest)) = raw.split_once(':') else { return Ok(None) };
     if !scheme.eq_ignore_ascii_case(PAIR_SCHEME) {
         return Ok(None);

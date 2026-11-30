@@ -2,7 +2,7 @@
   import { app } from "../lib/state.svelte";
   let { message, code }: { message: string; code?: string } = $props();
   const head = $derived(
-    code === "network" || code === "timeout" || code === "unavailable" ? "The broker could not be reached." : code === "key_lost" ? "This phone cannot read its own storage." : code === "storage" ? "The phone's storage could not be opened." : code === "unauthorized" ? "The broker refused this pairing." : code === "rejected" ? "The broker refused this." : code === "bad_response" ? "That code could not be used." : "The operation stopped.",
+    code === "network" || code === "timeout" || code === "unavailable" ? "The broker could not be reached." : code === "key_lost" ? "This phone cannot read its own storage." : code === "storage" ? "The phone's storage could not be opened." : code === "unauthorized" ? "The broker refused this pairing." : code === "rejected" ? "The broker refused this." : code === "bad_response" ? "The broker gave an answer this app cannot read." : code === "bad_code" ? "That code could not be used." : "The operation stopped.",
   );
   const lost = $derived(code === "key_lost");
   let confirm = $state(false);

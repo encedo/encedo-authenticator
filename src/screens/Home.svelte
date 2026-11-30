@@ -98,15 +98,20 @@
 
     <div class="card">
       <div class="card-head"><span>Modules</span><span class="v">{app.modules.length}</span></div>
-      <ul class="records">
-        {#each app.modules as m (m.pid)}
-          <li><button class="rowbtn" onclick={() => app.go({ name: "module", pid: m.pid })}>
-            <span class="main"><span class="name">{m.label}</span><span class="sub">{m.host} · pid {shortPid(m.pid)}</span></span>
-            <span class="when">{m.last_used ? fmtDateTime(m.last_used) : "never used"}</span>
-            <svg class="chev" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" /></svg>
-          </button></li>
-        {/each}
-      </ul>
+      {#if app.modules.length}
+        <ul class="records">
+          {#each app.modules as m (m.pid)}
+            <li><button class="rowbtn" onclick={() => app.go({ name: "module", pid: m.pid })}>
+              <span class="main"><span class="name truncate">{m.label}</span><span class="sub">{m.label === m.host ? "" : `${m.host} · `}{m.last_used ? `used ${fmtDateTime(m.last_used)}` : "never used"}</span></span>
+              <svg class="chev" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" /></svg>
+            </button></li>
+          {/each}
+        </ul>
+      {:else}
+        <!-- A first run lands here: say what to do instead of an empty card. -->
+        <div class="status-note">No module is paired with this phone yet, so nothing can ask it.</div>
+        <div class="card-foot"><span>the Manager shows a code</span><button class="button quiet small" onclick={() => app.go({ name: "pair" })}>Pair a module</button></div>
+      {/if}
     </div>
   </div>
 </div>

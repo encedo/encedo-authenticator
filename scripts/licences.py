@@ -3,8 +3,11 @@
 
 Four ecosystems end up in one build and every one of them answers differently:
 
-  rust     `cargo tree -e normal --target aarch64-linux-android` — what is linked
-           into the core, not what the build used on the way there.
+  rust     `cargo tree -e normal,no-proc-macro --target aarch64-linux-android` —
+           what is linked into the core, not what the build used on the way
+           there: build scripts and proc macros (syn, quote, serde_derive …) run
+           in the compiler and ship nothing, so neither they nor what only they
+           pull in are listed.
   web      the production npm tree, which is what the webview bundle carries.
   android  the Gradle lines of the app and of its three plugins, read from the
            build files rather than typed here, so the list cannot drift.
@@ -54,7 +57,7 @@ def run(cmd: list[str], cwd: Path = ROOT) -> str:
 
 # ---- rust -------------------------------------------------------------------
 
-OURS = {"encedo-authenticator", "encedo-protocol", "tauri-plugin-encedo-push", "tauri-plugin-encedo-keystore", "tauri-plugin-barcode-scanner"}
+OURS = {"encedo-authenticator", "encedo-protocol", "tauri-plugin-encedo-push", "tauri-plugin-encedo-keystore", "tauri-plugin-barcode-scanner", "tauri-plugin-encedo-update"}
 
 
 def crate_dir(name: str, version: str) -> Path | None:
@@ -83,7 +86,7 @@ def copyright_of(directory: Path | None) -> str:
 
 
 def rust_items(texts: dict[str, str]) -> list[dict]:
-    raw = run(["cargo", "tree", "-e", "normal", "--target", "aarch64-linux-android", "--prefix", "none", "--format", "{p}|{l}"], ROOT / "src-tauri")
+    raw = run(["cargo", "tree", "-e", "normal,no-proc-macro", "--target", "aarch64-linux-android", "--prefix", "none", "--format", "{p}|{l}"], ROOT / "src-tauri")
     seen: dict[tuple[str, str], str] = {}
     for line in raw.splitlines():
         if "|" not in line:

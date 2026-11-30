@@ -1,9 +1,9 @@
-# Parytet z v1 — stan na 12 września 2026 (build dev 15, dziennik nie był jeszcze na telefonie)
+# Parytet z v1 — stan na 30 listopada 2026 (dev.19 z Actions na S24)
 
 Legenda: ✅ przeniesione i sprawdzone na żywo · 🟡 przeniesione, czeka na test na żywo · ⬜ nie przeniesione ·
 ➖ celowo pominięte (decyzja z PLAN-V2) · 🧪 pokryte testem automatycznym.
 
-Testy: `cargo test` w `src-tauri` uruchamia 24 testy rdzenia (`tests/core.rs`) przeciwko
+Testy: `cargo test` w `src-tauri` uruchamia 41 testów rdzenia (`tests/core.rs`) przeciwko
 brokerowi na 127.0.0.1 i modułowi, który sprawdza to, co telefon wysyła (`encedo-protocol`
 z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ścieżki błędów.
 
@@ -33,7 +33,8 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 | Rejestracja FCM, token, uprawnienie | ✅ | własny plugin `encedo-push` |
 | Token wysyłany przy parowaniu (`fid`) | ✅ | |
 | Odbiór pusha w tle i na wierzchu, tap w powiadomienie | ✅ | backend załatany `send_fcm_v2` (FCM HTTP v1), potwierdzone 10 września |
-| Odpytanie po pushu, po powrocie z tła, po odblokowaniu | ✅ | plus co 15 s na ekranie Now (do usunięcia, gdy push będzie pewny) |
+| Zmiana tokena FCM | 🟡 🧪 | **[v2]** każdy moduł pamięta token, który ma u niego broker; nowy token jest oferowany każdemu modułowi, który go nie ma, przy każdym starcie i odblokowaniu, aż go przyjmie. Karta Notifications w Settings mówi, ile modułów ma aktualny token, i podaje te bez niego. Endpoint `/notify/subscribers/token` jeszcze nie istnieje, więc do tego czasu pomaga tylko ponowne parowanie |
+| Odpytanie po pushu, po powrocie z tła, po odblokowaniu | ✅ | plus co 15 s na ekranie Now jako zapas; push działa, ale właściciel chce zostawić tę opcję |
 | Kanał powiadomień | ✅ | `encedo_requests`, tworzony przez aplikację, adresowany przez backend |
 | Własne dźwięki (`blackberry`, `crystal`, `msn`) | ➖ | domyślny dźwięk systemu wystarcza |
 
@@ -47,9 +48,14 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 | Kopie zapasowe i transfer na nowy telefon wyłączone | ✅ | **[v2]** `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules` wyklucza wszystko |
 | Start od zera po utracie klucza | ✅ 🧪 | **[v2]** `key_lost` → ekran z ceną decyzji i `store_reset`; pierwsza linia dziennika mówi, co przepadło |
 | Archiwum zdarzeń z filtrem po urządzeniu | ✅ 🧪 | zastąpione dziennikiem: rodziny (answers / modules / push / broker / app / trace), rozwijanie wpisu, sortowanie, filtr modułu, szukajka |
-| Blokada biometryczna przy starcie i po powrocie z tła | ✅ | emulator z PIN-em i S24 |
-| Blokada zrzutów ekranu (`FLAG_SECURE`) | ✅ | tylko pakiet produkcyjny |
+| Blokada biometryczna przy starcie i po powrocie z tła | ✅ | emulator z PIN-em i S24; po 5 s poza aplikacją, także po wygaszeniu ekranu |
+| Blokada po 5 min bezczynności | ✅ | **[v2]** DEV-512, ten sam przełącznik co blokada w tle; S24 |
+| Zasłona przy wyjściu z aplikacji | ✅ | **[v2]** natywny widok w kolorze tła nakładany przy wyjściu i zdejmowany, gdy webview narysuje Locked (albo od razu, gdy blokada nie zadziała); S24, dev.19. Na iOS jeszcze no-op |
+| „Confirm every Allow” | ✅ | **[v2]** DEV-512, prompt tylko biometryczny (PIN na telefonie bez biometrii); odmowa zostawia żądanie, nic nie idzie; S24 |
+| Blokada zrzutów ekranu (`FLAG_SECURE`) | ✅ | od dev.19 w każdym pakiecie; build dev ma w Settings przełącznik „Allow screenshots” do zrzutów testowych, wydanie go ignoruje także natywnie |
 | Klucze prywatne poza webview | ✅ | **[v2]** v1 trzymało wszystko w JS |
+| Kontekst logowania w odpowiedzi (`actx`) | ✅ 🧪 | **[v2]** DEV-512: `lock`, `uva`, `aos`, `app`, `hw` (`sb` / `tee` / `sw` / `kc`), `uvm` (`bio` / `pin` / `none`), najwyżej 121 B; E2E na test.oidc 14 listopada: `hw sb`, `uvm` zgodne z tym, jak potwierdzono |
+| `uv=` w `ctx` żądania i echo `ctx` | ✅ 🧪 | **[v2]** DEV-511/514: `uv=bio` / `uv=pin` wymusza prompt po Allow, `ctx` wraca bajt w bajt, HEM sprawdza go MAC-iem jti; E2E na test.oidc L3 14 listopada |
 | Dziennik z pieczęcią (łańcuch SHA-256) | ✅ 🧪 | **[v2]** odpowiedzi, parowania i pushe pieczętują poprzedni wpis; `log_verify` wskazuje miejsce, gdzie łańcuch pęka |
 | Retencja 90 dni | ✅ 🧪 | decyzja właściciela: wiek, nie liczba; sufit 20 000 / 5 000 wpisów tylko jako zabezpieczenie pliku |
 | Wykrycie i usunięcie danych v1 po aktualizacji | 🟡 | `legacy.rs`, test na plikach; prawdziwa aktualizacja z Play dopiero przy wydaniu |
@@ -62,12 +68,13 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 | Welcome / onboarding | ✅ | jeden krok z ustawieniami blokady |
 | Dashboard / lista urządzeń / szczegóły | ✅ | Now, Modules, moduł |
 | Parowanie z kamerą | ✅ | zoom, wklejenie kodu, sprawdzenie `hash` |
+| Parowanie na tym samym telefonie | ✅ 🧪 | **[v2]** link `encedo-auth://pair?qr=…` z Managera i „Paste code” (schowek czytany tylko po dotknięciu); także z blokadą aplikacji; S24 8 listopada |
 | Żądanie z opcjami | ✅ | |
 | Wynik: granted / denied / błąd | ✅ | plus expired, cancelled, paired, unpaired |
 | Archiwum | ✅ | jako zakładka History: dziennik wszystkiego, co telefon zrobił |
-| Ustawienia | ✅ | biometria, tło, motyw, push, broker, stan pieczęci; trzy karty diagnostyczne przeniesione do Historii |
+| Ustawienia | ✅ | blokada (trzy przełączniki), motyw, klucz magazynu, powiadomienia; stan brokera jest na Now, pieczęć w Historii; pod separatorem „Developer sections” tylko w buildzie dev |
 | O aplikacji | ✅ | wersja, broker, protokół, magazyn, dane wydawcy i czego brakuje do sklepu |
-| Lista bibliotek open source | ✅ | **[v2]** 285 pozycji z wersją, licencją i właścicielem praw, zbierane z builda przez `scripts/licences.py`; osobny ekran z szukajką, tekstami licencji i „Copy all” do listingu |
+| Lista bibliotek open source | ✅ | **[v2]** 229 pozycji (Rust 208, JS 5, Android 14, iOS 2) z wersją, licencją i właścicielem praw, zbierane przez `scripts/licences.py`: tylko to, co jest zlinkowane, bez makr proceduralnych i skryptów builda; osobny ekran z szukajką, tekstami licencji i „Copy all” do listingu |
 | Ukryta konsola (`consolelog`) | ✅ | zastąpiona rodziną Trace w Historii (Copy, Clear); karta Diagnostics zniknęła |
 | Brak sieci / awaria | ✅ | |
 | Shake-to-lock | ➖ | |
@@ -78,23 +85,16 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 
 | Element | Stan | Uwagi |
 |---|---|---|
-| Build Android z Vostro, numerowane APK dev | ✅ | `scripts/vostro-dev-apk.sh`, wysyłka przez `scripts/sync-vostro.sh` |
+| Build Android w GitHub Actions | ✅ | każdy push na `main`: APK `.dev` podpisany kluczem z vostro (sideload, opcjonalnie pre-release) i AAB `.v2`; vostro jako zapas (`scripts/vostro-dev-apk.sh`) |
 | Wymuszona aktualizacja po incydencie | ✅ 🧪 | **[v2]** Play In-App Updates: `inAppUpdatePriority` ≥ 4 blokuje starą wersję pełnoekranową planszą, 1–3 daje pasek na Now; werdykt zapamiętany, więc odcięcie sieci go nie omija. Na iOS brak odpowiednika — do zrobienia przez `itunes.apple.com/lookup` po publikacji |
-| Podpis kluczem upload, AAB do Play | ⬜ | wstrzymane: nowa firma RKV zamiast Encedo, nowe konto Google, nowy projekt Firebase i nowe klucze (patrz „Przeprowadzka na RKV”) |
+| Podpis kluczem upload, AAB do Play | ⬜ | czeka na aktywację konta Google RKV: nowy listing, klucz upload (sekrety `UPLOAD_*`), wpisy Firebase dla `…android.v2` / `…ios.v2` |
 | iOS — na telefonie | ✅ | iPhone 15 Pro (iOS 26.6.1), podpis darmowym zespołem: parowanie, biometria, magazyn na Keychainie, skaner, odpytywanie brokera |
 | iOS — push (kod) | 🟡 | plugin z Firebase Messaging działa w aplikacji; token APNs nie powstanie bez uprawnienia `aps-environment`, którego darmowy zespół nie daje (sprawdzone: `codesign -d --entitlements` pokazuje tylko `application-identifier`, `team-identifier`, `get-task-allow`) |
-| iOS — podpis i wydanie | ⬜ | konto Apple Developer, profil z uprawnieniem push, TestFlight |
-| Zdalne repo | ⬜ | push wstrzymany (konfigi Firebase w historii, repo publiczne) |
+| iOS — podpis i wydanie | ⬜ | konto Apple Developer jest (listopad 2026); profil z uprawnieniem push, TestFlight, Secure Enclave (`hw: se`) — po Androidzie |
+| Zdalne repo | ✅ | `github.com/encedo/encedo-authenticator`, publiczne od 3 października 2026, historia bez konfigów Firebase |
 
-## Przeprowadzka na RKV (decyzja z 10 września 2026)
+## Przeprowadzka na RKV
 
-Encedo się zamyka, wydanie pójdzie z konta nowej firmy. Co to zmienia, zanim
-powstanie pierwszy build produkcyjny:
-
-| Rzecz | Skutek |
-|---|---|
-| Nowy projekt Firebase | nowy `google-services.json` → nowe `firebase.xml` (`scripts/firebase-res.py`), nowe konto serwisowe w backendzie (`$FCM_V2_SERVICE_ACCOUNT`) |
-| Tokeny push z v1 | należą do starego projektu; po aktualizacji aplikacja rejestruje się w nowym i wysyła nowy token przy ponownym parowaniu. Dopóki stary projekt żyje, backend musi umieć wysłać z obu kont albo v1 przestaje dostawać pushe |
-| Nowe konto Google Play | listing v1 (`com.encedo.mobile.auth.android`) jest na koncie Encedo. Albo przeniesienie aplikacji na nowe konto (Play Console → transfer, wymaga obu kont), albo nowy listing z nową nazwą pakietu i utratą ciągłości aktualizacji dla obecnych użytkowników |
-| Klucz podpisu | przy transferze listingu klucz upload zostaje; przy nowym listingu powstaje nowy. `keystore.jks` z v1 ma sens tylko w pierwszym wariancie |
-| Nazwa pakietu | zmiana (np. `pl.rkv.…`) oznacza nową aplikację w Play i nowy bundle id na iOS; do rozstrzygnięcia razem z decyzją o transferze |
+Decyzje (nowy listing, pakiet `…android.v2` / `…ios.v2`, nazwa „Encedo HEM Authenticator”,
+dane wydawcy) i to, co zostało, są w `docs/PLAN-RKV.md`. Stan na 30 listopada: konto Apple
+jest, konto Google czeka na aktywację; jeden projekt Firebase (FCM) na obie platformy.

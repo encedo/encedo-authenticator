@@ -28,10 +28,10 @@ pub struct Event {
     #[serde(default)]
     pub ipinfo_eid: Option<IpInfo>,
     /// What the requester says the access is for (`note` of `ext/request`, 1-128
-    /// chars), passed on by the broker as plain text: shown, never trusted (DEV-512).
+    /// bytes), passed on by the broker as plain text: shown, never trusted (DEV-512).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
-    /// The requester's demands (`ctx` of `ext/request`, 1-64 chars): `key=value`
+    /// The requester's demands (`ctx` of `ext/request`, 1-64 bytes of UTF-8): `key=value`
     /// items separated by `;`, passed on by the broker like `note`. Read by the
     /// app (`uv=bio`, `uv=pin`, DEV-511). The app cannot verify it; the HEM does,
     /// against the echo in the answer (DEV-514), and the answer says what was

@@ -18,8 +18,8 @@ bo każda osobno cofa pracę w kolejnych fazach.
 | A1 | Listing w Google Play | **zdecydowane 13 września 2026: nowy listing**. RKV jest właścicielem Encedo, więc marka zostaje, ale v2 wchodzi jako osobna pozycja | v1 żyje obok do wygaszenia; użytkownicy v1 **nie** dostaną v2 automatycznie, muszą zainstalować ją sami; potrzebny **nowy klucz upload** (ten z v1 dotyczy tamtego listingu) |
 | A2 | Nazwa pakietu | **zdecydowane: `com.encedo.mobile.auth.android.v2`**, na iOS `com.encedo.mobile.auth.ios.v2` | obie wersje mogą stać na jednym telefonie; na Androidzie wystarczyła zmiana `applicationId` (przestrzeń nazw Kotlina zostaje, więc nic nie trzeba regenerować), na iOS `project.yml` i projekt Xcode |
 | A3 | Nazwa produktu | **zdecydowane 13 września 2026: „Encedo HEM Authenticator”** | w aplikacji, w `tauri.conf.json`, w `strings.xml`, w `Info.ios.plist` i w notce licencyjnej; wydawcą jest RKV, nazwa produktu została przy Encedo HEM |
-| A4 | Konto Apple Developer | organizacja (wymaga numeru D-U-N-S, kilka dni) albo indywidualne | 99 USD/rok; organizacja wygląda poważniej w App Store i pozwala na więcej ról |
-| A5 | Projekt Firebase | nowy projekt na koncie RKV | nowe `google-services.json`, nowe konto serwisowe w backendzie, nowy `GoogleService-Info.plist` dla iOS |
+| A4 | Konto Apple Developer | **jest (listopad 2026)**; iOS rusza po dopracowaniu Androida | 99 USD/rok; organizacja wygląda poważniej w App Store i pozwala na więcej ról |
+| A5 | Projekt Firebase | nowy projekt na koncie RKV, **jeden FCM na Androida i iOS**; czeka na aktywację konta Google (stan 30 listopada 2026) | nowe `google-services.json`, nowe konto serwisowe w backendzie, nowy `GoogleService-Info.plist` dla iOS |
 | A6 | Los starego projektu Firebase | trzymać N miesięcy czy zamknąć | telefony z v1 dostają push tylko dopóki stary projekt żyje i backend umie wysyłać z obu kont |
 | A7 | Polityka prywatności i regulamin | adres na rkv.pl | oba sklepy wymagają publicznego adresu przed publikacją |
 
@@ -133,12 +133,16 @@ albo tryb demonstracyjny w aplikacji. Do rozstrzygnięcia przed pierwszym zgłos
 
 ## Faza F — utwardzenie i domknięcie (2–3 dni)
 
-- CSP bez `unsafe-eval`, przegląd `capabilities`, logi bez sekretów (dziennik
-  diagnostyczny już nie zapisuje materiału kluczy).
+- ~~CSP bez `unsafe-eval`~~ (zrobione: `default-src 'self'`, bez `unsafe-eval`); przegląd
+  `capabilities`, logi bez sekretów (dziennik diagnostyczny już nie zapisuje materiału kluczy).
 - Zdalne repo: `github.com/encedo/encedo-authenticator`, publiczne, od 3 października
   2026. Historia przepisana bez konfigów Firebase; dziennik i opis maszyn poza repo.
-- Usunąć odpytywanie co 15 s z ekranu Now, gdy push okaże się pewny.
+- Odpytywanie co 15 s na ekranie Now zostaje jako zapas (decyzja właściciela z 30 listopada 2026: push działa, ale opcja ma zostać).
 - Wersjonowanie z jednego źródła, notatki wydania.
+- Karty deweloperskie w Settings (pod „Developer sections”, tylko build dev): „Update screens”
+  usunąć po pierwszym przetestowanym wydaniu z Play.
+- Strona produktu `authenticator.encedo.com`: opis, zrzuty, instrukcje, filmy; tam też może
+  stanąć polityka prywatności (A7).
 
 ## Kolejność i czas
 

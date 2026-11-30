@@ -72,9 +72,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -118,7 +118,7 @@ jobs:
       HAS_FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
       HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Said plainly and early, because the alternative is twenty minutes of
       # Rust followed by an error nobody can read.
@@ -137,12 +137,12 @@ jobs:
             echo "::warning::GOOGLE_SERVICES_JSON is not visible to this run. The app builds, but will not get a push token. Check it is a Repository secret with exactly that name."
           fi
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: ${{ env.SDK_PACKAGES }}
           accept-android-sdk-licenses: true
@@ -150,9 +150,9 @@ jobs:
       - name: Point Tauri at the NDK
         run: echo "NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | head -1)" >> "$GITHUB_ENV"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -168,7 +168,7 @@ jobs:
           workspaces: src-tauri
           key: android
 
-      - uses: cargo-bins/cargo-binstall@main
+      - uses: cargo-bins/cargo-binstall@v1.29.0
       - name: Tauri CLI for cargo, the version @tauri-apps/cli has in package-lock.json
         run: |
           cargo binstall -y "tauri-cli@$TAURI_CLI_VERSION"
@@ -249,7 +249,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The APK alone: one file to download and tap, nothing to choose between.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-sideload-${{ env.DEV_VERSION }}-${{ github.sha }}
           path: ${{ env.APK_OUT }}
@@ -284,7 +284,7 @@ jobs:
       HAS_FIREBASE: ${{ secrets.GOOGLE_SERVICES_JSON != '' }}
       HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Which secrets this run can see
         env:
@@ -297,12 +297,12 @@ jobs:
             echo "::warning::GOOGLE_SERVICES_JSON is not visible to this run. The app builds, but will not get a push token."
           fi
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: ${{ env.SDK_PACKAGES }}
           accept-android-sdk-licenses: true
@@ -310,9 +310,9 @@ jobs:
       - name: Point Tauri at the NDK
         run: echo "NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | head -1)" >> "$GITHUB_ENV"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -328,7 +328,7 @@ jobs:
           workspaces: src-tauri
           key: android
 
-      - uses: cargo-bins/cargo-binstall@main
+      - uses: cargo-bins/cargo-binstall@v1.29.0
       - name: Tauri CLI for cargo, the version @tauri-apps/cli has in package-lock.json
         run: |
           cargo binstall -y "tauri-cli@$TAURI_CLI_VERSION"
@@ -393,7 +393,7 @@ jobs:
             echo '```'; cat out/SHA256SUMS; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-aab-${{ env.HAS_UPLOAD_KEY == 'true' && 'signed' || 'unsigned' }}-${{ github.run_number }}-${{ github.sha }}
           path: out/

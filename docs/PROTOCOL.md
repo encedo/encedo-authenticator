@@ -66,13 +66,13 @@ zdarzenia. Jedno zdarzenie naraz (`_eventBeingHandled`).
    lista zdarzeń przychodzi jako tablica, v1 sprawdza `!Array.isArray`).
 2. Dla pierwszego zdarzenia: `GET /notify/event/data/{eventId}/{pidx}` →
    `{jti, scope, epk, exp, ipinfo_eid: {city, country, ip}}`. **[DEV-512/513]** Opcjonalnie `note`: tekst
-   z `ext/request` (1-128 znaków), jawny i niezweryfikowany; ekran żądania pokazuje go jako jedną linię.
-   **[DEV-511]** Opcjonalnie `ctx` z `ext/request` (1-64 znaki), tą samą drogą co `note` (broker musi je
+   z `ext/request` (1-128 bajtów UTF-8), jawny i niezweryfikowany; ekran żądania pokazuje go jako jedną linię.
+   **[DEV-511]** Opcjonalnie `ctx` z `ext/request` (1-64 bajty UTF-8, FW liczy `strlen`), tą samą drogą co `note` (broker musi je
    przekazać, jak `note` w DEV-513): elementy `klucz=wartość` po `;`, nieznane pomijane. `uv=bio`: Allow
    wymaga biometrii w tym zatwierdzeniu (monit bez PIN-u urządzenia); `uv=pin`: wystarczy PIN albo
    biometria. Niespełnione wymaganie: nic nie idzie, żądanie zostaje na ekranie; bez biometrii na
    telefonie przy `uv=bio` Allow nie jest możliwe (zostaje Deny). Sprawdza to rdzeń przed odpowiedzią.
-   Odpowiedź Allow odsyła ten sam `ctx` w claimach, bajt w bajt (1-64 znaki, inaczej pomijany): FW 1.3
+   Odpowiedź Allow odsyła ten sam `ctx` w claimach, bajt w bajt (1-64 bajty, inaczej pomijany): FW 1.3
    bierze `ctx` tokenu z authreply, bo żądania już nie pamięta. **[DEV-514]** HEM sprawdza ten `ctx` z
    żądaniem: `ext/request` wiąże go w MAC-u jti, `ext/token` liczy MAC z `ctx` z authreply. Zmieniony,
    brakujący albo dodany `ctx` daje 401 na `ext/token`, czyli zleceniodawcy, nie aplikacji (aplikacja

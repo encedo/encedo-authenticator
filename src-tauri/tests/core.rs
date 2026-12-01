@@ -128,6 +128,10 @@ async fn pairing_stores_the_module_and_the_module_accepts_the_reply() {
     assert_eq!(module.pid, PID);
     // No label typed: the module's hostname stands in.
     assert_eq!(module.label, "hem.example.org");
+    // the code the Manager shows: six digits of the reply the broker got
+    let code = module.pair_code.clone().expect("pairing code");
+    assert!(code.len() == 6 && code.bytes().all(|c| c.is_ascii_digit()), "{code}");
+    assert_eq!(f.core.modules().expect("modules")[0].pair_code, Some(code));
     assert_eq!(f.core.modules().expect("modules").len(), 1);
     assert_eq!(f.core.push_token().expect("token"), Some("fid-abc".into()));
     let read = f.latest("pair.scanned");

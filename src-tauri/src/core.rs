@@ -128,11 +128,13 @@ pub struct ModuleView {
     pub email: String,
     pub paired_at: u64,
     pub last_used: Option<u64>,
+    /// The code compared with the Manager when it was paired.
+    pub pair_code: Option<String>,
 }
 
 impl From<&ModuleRecord> for ModuleView {
     fn from(m: &ModuleRecord) -> Self {
-        Self { pid: m.pid.clone(), aid: m.aid.clone(), label: m.label.clone(), host: m.host.clone(), user: m.user.clone(), email: m.email.clone(), paired_at: m.iat, last_used: m.last_used }
+        Self { pid: m.pid.clone(), aid: m.aid.clone(), label: m.label.clone(), host: m.host.clone(), user: m.user.clone(), email: m.email.clone(), paired_at: m.iat, last_used: m.last_used, pair_code: m.pair_code.clone() }
     }
 }
 
@@ -817,6 +819,7 @@ impl Core {
             iat: now(),
             last_used: None,
             push_token: (fid != NO_PUSH_TOKEN).then(|| fid.to_string()),
+            pair_code: Some(pairing::pairing_code(&reply.reply)),
         };
         let view = ModuleView::from(&record);
         let aid = record.aid.clone();
@@ -830,6 +833,7 @@ impl Core {
                 .field("Account", if view.email.is_empty() { view.user.clone() } else { view.email.clone() })
                 .field("Label on this phone", view.label.clone())
                 .field("Name the module sees", self.device_name.clone())
+                .mono("Pairing code", view.pair_code.clone().unwrap_or_default())
                 .mono("pid", paired.pid.clone())
                 .mono("This phone's key", aid),
         )?;

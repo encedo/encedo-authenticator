@@ -192,6 +192,7 @@ html.android { --safe-top: 0px; --safe-bottom: 0px; }
 .status-grid dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .status-grid dd { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .status-grid dd.mono { font-size: 13px; }
+.status-grid dd.code { font-family: var(--mono); font-size: 26px; letter-spacing: .08em; color: var(--sealed); }
 .status-grid dd.pending { color: var(--muted); }
 .status-grid dd.risk { color: var(--exposed); }
 .status-grid dd.safe { color: var(--sealed); }

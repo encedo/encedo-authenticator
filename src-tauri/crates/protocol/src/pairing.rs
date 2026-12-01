@@ -86,3 +86,29 @@ pub fn reply(request: &PairingRequest, app: &KeyPair, label: &str, fid: &str) ->
     let mac = b64(&hmac_sha256(&s_epk, format!("{jwt}{fid}").as_bytes()));
     Ok(PairingReply { reply: jwt, fid: fid.to_string(), mac, aid })
 }
+
+/// The six digits a person compares on the Manager and on this phone after a
+/// pairing: SHA-256 of `"encedo-pair-code"` followed by the reply JWT, first
+/// four bytes big-endian, mod 10^6. The Manager gets the same reply from the
+/// broker before it lets the module take the phone's key (hem-sdk-js
+/// `pairingCode`, `registerExtAuth` `onReply`); the reply carries this phone's
+/// key and the pairing's jti, so a phone that scanned the code in someone
+/// else's place shows other digits.
+pub fn pairing_code(reply: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::new().chain_update(b"encedo-pair-code").chain_update(reply.as_bytes()).finalize();
+    let n = u32::from_be_bytes([d[0], d[1], d[2], d[3]]);
+    format!("{:06}", n % 1_000_000)
+}
+
+#[cfg(test)]
+mod code_tests {
+    use super::pairing_code;
+
+    /// The vectors of hem-sdk-js `test/sdk.test.mjs`, so both ends agree.
+    #[test]
+    fn pairing_code_matches_the_sdk() {
+        assert_eq!(pairing_code("PHONE-REPLY"), "515646");
+        assert_eq!(pairing_code("eyJhbGciOiJIUzI1NiJ9.e30.x"), "331103");
+    }
+}

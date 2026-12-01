@@ -3,7 +3,7 @@ import { inTauri } from "./native";
 
 export interface ErrorView { code: string; message: string }
 /** `aid` is the phone's public key for this module; v1 showed it as the KID. */
-export interface ModuleView { pid: string; aid: string; label: string; host: string; user: string; email: string; paired_at: number; last_used: number | null }
+export interface ModuleView { pid: string; aid: string; label: string; host: string; user: string; email: string; paired_at: number; last_used: number | null; pair_code?: string | null }
 export interface IpInfo { city: string; country: string; ip: string }
 export interface PairingPreview { link: string; user: string; hostname: string; email: string; issuer: IpInfo | null; already_paired: boolean }
 export interface Detail { label: string; value: string; mono: boolean }

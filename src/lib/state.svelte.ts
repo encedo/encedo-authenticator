@@ -6,12 +6,19 @@ import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
 
 /** One line of the card on the result screen. */
-export type ResultRow = { label: string; value: string; mono?: boolean };
+export type ResultRow = { label: string; value: string; mono?: boolean; big?: boolean };
+
+/** "515646" -> "515 646": six digits read in two halves. */
+export function fmtCode(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
 
 /** What a new pairing amounts to: the name, the host only when the name is not
  * the host already, the account, and the KID the Manager lists this phone by. */
-function pairedRows(label: string, host: string, account: string, kid: string): ResultRow[] {
-  const rows: ResultRow[] = [{ label: "Name", value: label }];
+function pairedRows(label: string, host: string, account: string, kid: string, code?: string | null): ResultRow[] {
+  const rows: ResultRow[] = [];
+  if (code) rows.push({ label: "Pairing code", value: fmtCode(code), mono: true, big: true });
+  rows.push({ label: "Name", value: label });
   if (host && host !== label) rows.push({ label: "Host", value: host, mono: true });
   if (account) rows.push({ label: "Account", value: account });
   rows.push({ label: "KID", value: kid, mono: true });
@@ -713,14 +720,14 @@ class AppState {
     if (!inTauri) {
       const pid = crypto.randomUUID();
       this.modules = [...this.modules, { pid, aid: "mock-key-not-a-real-aid", label, host: preview.hostname, user: preview.user, email: preview.email, paired_at: Math.floor(Date.now() / 1000), last_used: null }];
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid") };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid", "515646") };
       return;
     }
     this.busy = true;
     try {
       const m = await api.pairConfirm(label, this.push.token);
       await this.reloadModules();
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid) };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid, m.pair_code) };
     } catch (e) {
       this.fail(e, "Pairing failed.");
     } finally {

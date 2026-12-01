@@ -184,6 +184,11 @@ pub struct ModuleRecord {
     /// was kept, which means [`Data::push_token`] at that time.
     #[serde(default)]
     pub push_token: Option<String>,
+    /// The six digits compared with the Manager at pairing
+    /// ([`encedo_protocol::pairing::pairing_code`] of the reply). `None` in
+    /// records paired before it was shown.
+    #[serde(default)]
+    pub pair_code: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -649,7 +654,7 @@ mod tests {
         assert_eq!(s.data, Data::default());
         s.update(|d| {
             d.settings.onboarded = true;
-            d.modules.push(ModuleRecord { pid: "p".into(), eid: "e".into(), aid: "a".into(), aid_prv: "s".into(), label: "L".into(), host: "h".into(), user: "u".into(), email: "".into(), iat: 1, last_used: None, push_token: None });
+            d.modules.push(ModuleRecord { pid: "p".into(), eid: "e".into(), aid: "a".into(), aid_prv: "s".into(), label: "L".into(), host: "h".into(), user: "u".into(), email: "".into(), iat: 1, last_used: None, push_token: None, pair_code: None });
             d.record(entry(2, "request.granted", Family::Answers, "Unlock a drive"));
         })
         .unwrap();

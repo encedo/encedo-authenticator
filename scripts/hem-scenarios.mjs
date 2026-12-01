@@ -17,6 +17,8 @@
 //   HEM_SDK   path to hem-sdk.js (default ../hem-sdk-js/hem-sdk.js)
 //   REPORT    file for the JSON report of a run (default: none)
 //   WAIT      seconds to wait for the phone per request (default 240)
+//   CONFIRM   pair: a file to wait for after the phone answers, holding "yes" or "no" - the
+//             person's verdict on the pairing code, as the Manager asks it (default: go on)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,7 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
 const SDK = process.env.HEM_SDK ?? path.resolve(repo, '../hem-sdk-js/hem-sdk.js');
-const { HEM, Broker, jwtParse } = await import(pathToFileURL(SDK).href);
+const { HEM, Broker, jwtParse, pairingCode } = await import(pathToFileURL(SDK).href);
 
 const DEFAULT_URL = 'https://mgrp-tester0.playground.ence.do';
 const HEM_URL = process.env.HEM_URL ?? DEFAULT_URL;
@@ -231,6 +233,17 @@ async function pair() {
   const t = await token('system:config');
   const res = await hem.registerExtAuth(t, {
     pollTimeout: WAIT,
+    onReply: async (code, pid) => {
+      console.log(`phone answered, pid ${pid}\npairing code: ${code.slice(0, 3)} ${code.slice(3)}`);
+      if (!process.env.CONFIRM) return true;
+      console.log(`waiting for "yes" or "no" in ${process.env.CONFIRM}`);
+      for (let i = 0; i < 600; i++) {
+        const v = fs.existsSync(process.env.CONFIRM) && fs.readFileSync(process.env.CONFIRM, 'utf8').trim();
+        if (v === 'yes' || v === 'no') { console.log(`verdict: ${v}`); return v === 'yes'; }
+        await sleep(1000);
+      }
+      return false;
+    },
     onQrCode: (qrText) => {
       const link = `encedo-auth://pair?qr=${Buffer.from(qrText).toString('base64url')}`;
       console.log(`code (Paste code):\n${qrText}\n\nlink:\n${link}\n\nwaiting for the phone…`);

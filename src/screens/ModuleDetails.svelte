@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, fmtDate, fmtDateTime } from "../lib/state.svelte";
+  import { app, fmtCode, fmtDate, fmtDateTime } from "../lib/state.svelte";
   import Masthead from "../lib/Masthead.svelte";
   import Help from "../lib/Help.svelte";
   import { copyText } from "../lib/native";
@@ -42,6 +42,7 @@
           <div><dt>Responses</dt><dd>{answers.length}</dd></div>
           <div class="wide"><dt>Host</dt><dd class="mono">{m.host}</dd></div>
           <div class="wide"><dt>Account</dt><dd>{m.email || m.user || "—"}</dd></div>
+          {#if m.pair_code}<div class="wide"><dt>Pairing code</dt><dd class="mono">{fmtCode(m.pair_code)}</dd></div>{/if}
           <div class="wide">
             <dt class="between"><span>KID</span><button class="copy" class:done={copied === "kid"} onclick={() => copy("kid", m.aid)}>{copied === "kid" ? "Copied" : "Copy"}</button></dt>
             <dd class="mono">{m.aid}</dd>

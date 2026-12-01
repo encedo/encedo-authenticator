@@ -7,7 +7,7 @@ const now = Math.floor(Date.now() / 1000);
 const day = 86400;
 
 export const modules: ModuleView[] = [
-  { pid: "3f9a7d1c4f2b4e8a9c610b5f2e7ac21e", aid: "W8iz6Wcb05LNq7PXDiAw7M1sgcaVpFppNFDbbJDD8SQ=", label: "Office PPA", host: "my.ence.do", user: "chris", email: "chris@encedo.com", paired_at: now - 87 * day, last_used: now - 3 * 3600 },
+  { pid: "3f9a7d1c4f2b4e8a9c610b5f2e7ac21e", aid: "W8iz6Wcb05LNq7PXDiAw7M1sgcaVpFppNFDbbJDD8SQ=", label: "Office PPA", host: "my.ence.do", user: "chris", email: "chris@encedo.com", paired_at: now - 87 * day, last_used: now - 3 * 3600, pair_code: "515646" },
   { pid: "7b02f6c49a7e4d3c8e553f9d1a6c9d4f", aid: "wya5aqIoQ+TVSBL1UytcqGio9BTxUUMH6wk8lsUep0A=", label: "Lab bench EPA", host: "192.168.7.1", user: "chris", email: "chris@encedo.com", paired_at: now - 6 * day, last_used: now - day },
 ];
 

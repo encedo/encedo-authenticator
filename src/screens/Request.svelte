@@ -57,7 +57,10 @@
 
   const periodLabel = $derived(PERIODS.find((p) => p.secs === period)?.label ?? "");
   const allowLabel = $derived(
-    !req ? "" : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}` : req.ask_period ? `Allow for ${periodLabel}` : "Allow",
+    !req ? "" : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}`
+      // a drive asked read-only: no switch (the phone only narrows), and the button says so
+      : /(^|\s)storage:disk[^\s#]*/.test(req.scope) && req.ask_period ? `Allow read-only for ${periodLabel}`
+      : req.ask_period ? `Allow for ${periodLabel}` : "Allow",
   );
 </script>
 

@@ -308,7 +308,7 @@ async fn a_pending_event_is_opened_once_and_then_kept() {
     assert_eq!(r.module_label, "hem.example.org");
     assert_eq!(r.issuer, Some(Hem::ipinfo()));
     assert_eq!(r.view.title, "Unlock a drive");
-    assert!(r.view.ask_writable);
+    assert!(!r.view.ask_writable, "read-only asked: no write switch");
     // The pid travels in the path in its URL form.
     assert_eq!(f.broker.last("GET", EVENT).path, format!("/notify/event/data/ev1/{PIDX}"));
 
@@ -434,7 +434,7 @@ async fn broker_failures_reach_the_screen_with_their_own_code() {
 #[tokio::test]
 async fn allow_hands_the_module_a_grant_it_can_verify() {
     let f = Fixture::new().await;
-    let aid = f.pending_event("storage:disk:home", now() + 300).await;
+    let aid = f.pending_event("storage:disk:home:rw", now() + 300).await;
     f.broker.on("POST", EVENT, 200, "{}");
     let before = now();
 
@@ -587,6 +587,20 @@ async fn the_request_shows_the_note_as_plain_text() {
     let shown = f.core.refresh().await.expect("refresh");
     assert_eq!(shown[0].note.as_deref(), Some("Open Mercato"));
     assert_eq!(f.field(&f.latest("request.shown"), "Note"), "Open Mercato");
+}
+
+#[tokio::test]
+async fn a_read_only_request_is_never_answered_with_writing() {
+    let f = Fixture::new().await;
+    let aid = f.pending_event("storage:disk:home", now() + 300).await;
+    f.broker.on("POST", EVENT, 200, "{}");
+    f.core.refresh().await.expect("refresh");
+    // even if the UI asked for it, the core does not add :rw
+    let answer = f.core.allow("ev1", PERIODS[1], true).await.expect("allow");
+    assert_eq!(answer.outcome, Outcome::Granted);
+    let granted = f.hem.check_allow(&aid, JTI, &f.broker.last("POST", EVENT).json()).expect("grant");
+    assert_eq!(granted.scope, "storage:disk:home");
+    assert_eq!(f.field(&f.latest("request.granted"), "Writing"), "not allowed");
 }
 
 #[tokio::test]

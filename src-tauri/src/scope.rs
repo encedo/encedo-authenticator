@@ -101,11 +101,15 @@ fn describe_one(scope: &str) -> ScopeView {
     }
 }
 
+/// The phone narrows, never widens: a request for `:rw` can be answered
+/// read-only, a read-only request has no switch at all. The firmware takes
+/// the phone's answer as it is (DEV-519), so v1's switch on every drive let a
+/// phone grant writing nobody asked for (live test 2026-12-01, A5).
 fn storage(scope: &str) -> ScopeView {
     let rw = scope.ends_with(":rw");
     let disk = scope.trim_end_matches(":rw").trim_end_matches(":ro").trim_start_matches("storage:");
     let mut v = view("storage", "Unlock a drive", &format!("unlock {disk}"));
-    v.ask_writable = true;
+    v.ask_writable = rw;
     v.writable_default = rw;
     v.details.push(Detail { label: "Drive".into(), value: disk.into(), mono: true });
     v
@@ -184,7 +188,9 @@ mod tests {
         let v = describe("storage:disk0:rw");
         assert!(v.ask_writable && v.writable_default);
         assert_eq!(v.phrase, "unlock disk0");
-        assert!(!describe("storage:disk1").writable_default);
+        // read-only asked: no switch, the phone cannot add writing
+        let ro = describe("storage:disk1");
+        assert!(!ro.ask_writable && !ro.writable_default);
         assert_eq!(describe("storage:disk").title, "Lock the drives");
     }
 
@@ -211,7 +217,7 @@ mod tests {
         let meta = encedo_protocol::codec::b64(br#"{"t":"AC16","l":"PGP main"}"#);
         let v = describe(&format!("logger:get keymgmt:use:2ba3 storage:disk1:ro#{meta}"));
         assert_eq!(v.phrase, "hand over the log, use key PGP main and unlock disk1");
-        assert!(v.ask_writable && !v.writable_default);
+        assert!(!v.ask_writable && !v.writable_default, "disk1:ro cannot become rw");
         assert_eq!(v.details[1].value, "keymgmt:use:2ba3");
         assert_eq!(v.details[3].value, "PGP main");
     }

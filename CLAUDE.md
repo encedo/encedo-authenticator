@@ -13,6 +13,7 @@ Zacznij od `docs/`:
 - `../encedo-authenticator-private/JOURNAL.md` — dziennik sesji: co zrobiono, co dalej (poza repo).
 - `docs/PLAN-RKV.md` — plan wydania pod nową firmą: decyzje, rebranding, Play, iOS, backend.
 - `docs/PARITY.md` — tabela parytetu z v1: co przeniesione, co czeka na test, co pominięte.
+- `docs/TEST-PLAN.md` — plan testów dla testera: skrypt żądań `scripts/hem-scenarios.mjs`, przypadki z identyfikatorami, katalog ekranów `scripts/screens.py`.
 
 Zasady projektu:
 

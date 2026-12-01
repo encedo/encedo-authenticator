@@ -119,6 +119,8 @@ function scenarios(k) {
     { id: 'B3', scope: ['system:config', 'system:upgrade', 'system:shutdown', 'logger:get', 'logger:del', 'keymgmt:list', 'keymgmt:del', 'keymgmt:derive'], note: 'B3 · eight scopes (the most a module takes): all readable? Allow 15 min', expect: { answer: 'allow', period: 900, scope: ['system:config', 'system:upgrade', 'system:shutdown', 'logger:get', 'logger:del', 'keymgmt:list', 'keymgmt:del', 'keymgmt:derive'] } },
     { id: 'B4', scope: ['storage:disk1:rw', sign], note: 'B4 · drive + key, write OFF, Allow 15 min', expect: { answer: 'allow', period: 900, scope: ['storage:disk1', sign] } },
     { id: 'B5', scope: ['keymgmt:upd', 'keymgmt:imp', 'keymgmt:search'], note: 'B5 · Deny', expect: { answer: 'deny' } },
+    { id: 'B6', scope: ['logger:get', sign, 'storage:disk1:rw', 'system:config'], note: 'B6 · Show, turn OFF "Read the log" and the drive, Allow 15 min', expect: { answer: 'allow', period: 900, scope: [sign, 'system:config'] } },
+    { id: 'B7', scope: ['logger:get', 'system:config'], note: 'B7 · Show, turn both OFF: Allow greyed? Then turn one ON, Allow', expect: { answer: 'allow' } },
 
     // C: the note
     { id: 'C1', scope: 'keymgmt:list', note: 'C1 · Zażółć gęślą jaźń - Polish letters intact? Allow', expect: { answer: 'allow' } },

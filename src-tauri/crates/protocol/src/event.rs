@@ -263,6 +263,28 @@ pub fn allow(event: &Event, app: &KeyPair, eid_b64: &str, pid: &str, scope: &str
 }
 
 /// One value as granted: a drive read-write when `writable`, otherwise without `:rw`.
+/// The values of `scope` the person kept, in the order the module sealed them;
+/// `None` when nothing is left. The phone may grant less than was asked, never
+/// more: a value not in the request is not added. The `#meta` stays only with
+/// the first `keymgmt:use` value it describes (the module drops it anyway).
+pub fn narrow_scope(scope: &str, keep: &[String]) -> Option<String> {
+    let (list, meta) = scope.split_once('#').map_or((scope, None), |(l, m)| (l, Some(m)));
+    let values: Vec<&str> = list.split(' ').collect();
+    let kept: Vec<&str> = values.iter().copied().filter(|v| keep.iter().any(|k| k == v)).collect();
+    if kept.is_empty() {
+        return None;
+    }
+    let mut out = kept.join(" ");
+    let first_key = values.iter().find(|v| v.starts_with("keymgmt:use:"));
+    if let (Some(m), Some(k)) = (meta, first_key) {
+        if kept.contains(k) {
+            out.push('#');
+            out.push_str(m);
+        }
+    }
+    Some(out)
+}
+
 fn grant_value(value: &str, writable: bool) -> String {
     let base = value.trim_end_matches(":rw");
     match writable && value.starts_with("storage:disk") {

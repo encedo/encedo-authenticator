@@ -310,8 +310,8 @@ pub async fn requests_refresh(core: State<'_, Core>) -> Res<Vec<RequestView>> {
 }
 
 #[tauri::command]
-pub async fn request_allow(core: State<'_, Core>, id: String, period_secs: u64, writable: bool) -> Res<AnswerView> {
-    map(core.allow(&id, period_secs, writable).await)
+pub async fn request_allow(core: State<'_, Core>, id: String, period_secs: u64, writable: bool, keep: Option<Vec<String>>) -> Res<AnswerView> {
+    map(core.allow_some(&id, period_secs, writable, keep.as_deref()).await)
 }
 
 #[tauri::command]

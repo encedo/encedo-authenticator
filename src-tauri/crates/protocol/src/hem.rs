@@ -358,6 +358,19 @@ mod tests {
         assert_eq!(Uv::wanted(with.ctx.as_deref()), Uv::Bio);
     }
 
+    /// The person leaves values out: the rest in the sealed order, the key meta only with its key.
+    #[test]
+    fn narrowing_a_list() {
+        use crate::event::narrow_scope;
+        let k = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let s = "logger:get keymgmt:use:2ba3 storage:disk1:rw#META";
+        assert_eq!(narrow_scope(s, &k(&["storage:disk1:rw", "logger:get"])).as_deref(), Some("logger:get storage:disk1:rw"));
+        assert_eq!(narrow_scope(s, &k(&["keymgmt:use:2ba3"])).as_deref(), Some("keymgmt:use:2ba3#META"));
+        assert_eq!(narrow_scope(s, &k(&["system:config"])), None, "nothing new is added");
+        assert_eq!(narrow_scope(s, &k(&[])), None);
+        assert_eq!(narrow_scope("system:config", &k(&["system:config"])).as_deref(), Some("system:config"));
+    }
+
     /// `ttl=` in `ctx`: the first item, in seconds, held to 60 s .. 12 h.
     #[test]
     fn ctx_says_how_long_the_token_should_live() {

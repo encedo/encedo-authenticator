@@ -515,6 +515,24 @@ fn serve_event_with_ctx(f: &Fixture, aid: &str, ctx: &str) {
     f.broker.on("POST", EVENT, 200, "{}");
 }
 
+/// Several values, some left out: the module gets the rest, the history says what was dropped,
+/// and leaving everything out sends nothing and keeps the request.
+#[tokio::test]
+async fn a_list_can_be_narrowed_value_by_value() {
+    let f = Fixture::new().await;
+    let aid = f.pending_event("logger:get storage:disk1:rw system:config", now() + 300).await;
+    f.broker.on("POST", EVENT, 200, "{}");
+    f.core.refresh().await.expect("refresh");
+    let e = view(f.core.allow_some("ev1", PERIODS[0], true, Some(&[])).await.expect_err("nothing kept"));
+    assert_eq!(e.code, "verification");
+    let keep = vec!["system:config".to_string(), "storage:disk1:rw".to_string()];
+    let answer = f.core.allow_some("ev1", PERIODS[0], false, Some(&keep)).await.expect("allow");
+    assert_eq!(answer.outcome, Outcome::Granted);
+    let granted = f.hem.check_allow(&aid, JTI, &f.broker.last("POST", EVENT).json()).expect("grant");
+    assert_eq!(granted.scope, "storage:disk1 system:config", "sealed order, read-only as chosen");
+    assert_eq!(f.field(&f.latest("request.granted"), "Left out"), "logger:get");
+}
+
 /// `ttl=` in `ctx`: the request says how long, the screen starts there, and
 /// that period is accepted although it is not one of the four offered.
 #[tokio::test]

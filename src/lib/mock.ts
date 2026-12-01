@@ -83,10 +83,10 @@ const catalogue: Record<DemoKind, { title: string; phrase: string; scope: string
   "auth:ext:pair": { title: "Pair a phone", phrase: "pair another phone", scope: "auth:ext:pair", details: [] },
   // FW 1.3.x list (DEV-436): what describe() makes of three values, the key meta at the end
   "multi": {
-    title: "Read the log + Use the key + Unlock a drive", phrase: "hand over the log, use key PGP main and unlock disk1",
-    scope: "logger:get keymgmt:use:2ba3f1e0c9a4b7d8e6f5a3c2b1d0e9f8 storage:disk1#eyJ0IjoiQUMxNiIsImwiOiJQR1AgbWFpbiJ9",
-    details: [{ label: "Read the log", value: "logger:get", mono: true }, { label: "Use the key", value: "keymgmt:use:2ba3f1e0c9a4b7d8e6f5a3c2b1d0e9f8", mono: true }, { label: "Type", value: "PKEY, ECDH, ExDSA, ED25519", mono: false }, { label: "Label", value: "PGP main", mono: false }, { label: "Unlock a drive", value: "storage:disk1", mono: true }],
-    ask_writable: true,
+    title: "Read the log + Use the key + Unlock a drive + Change the configuration", phrase: "hand over the log, use key PGP main, unlock disk1 and change its configuration",
+    scope: "logger:get keymgmt:use:2ba3f1e0c9a4b7d8e6f5a3c2b1d0e9f8 storage:disk1:rw system:config#eyJ0IjoiQUMxNiIsImwiOiJQR1AgbWFpbiJ9",
+    details: [{ label: "Read the log", value: "logger:get", mono: true }, { label: "Use the key", value: "keymgmt:use:2ba3f1e0c9a4b7d8e6f5a3c2b1d0e9f8", mono: true }, { label: "Type", value: "PKEY, ECDH, ExDSA, ED25519", mono: false }, { label: "Label", value: "PGP main", mono: false }, { label: "Unlock a drive", value: "storage:disk1:rw", mono: true }, { label: "Change the configuration", value: "system:config", mono: true }],
+    ask_writable: true, writable_default: true,
   },
 };
 

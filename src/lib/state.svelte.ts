@@ -585,7 +585,7 @@ class AppState {
     this.screen = { name: "request", id: req.id };
   }
 
-  async resolve(id: string, allow: boolean, periodSecs: number, writable: boolean) {
+  async resolve(id: string, allow: boolean, periodSecs: number, writable: boolean, keep?: string[]) {
     const req = this.request(id);
     if (!req) return;
     if (!inTauri) {
@@ -627,7 +627,7 @@ class AppState {
     }
     this.busy = true;
     try {
-      const a: AnswerView = allow ? await api.allow(id, periodSecs, writable) : await api.deny(id);
+      const a: AnswerView = allow ? await api.allow(id, periodSecs, writable, keep) : await api.deny(id);
       this.pending = this.pending.filter((r) => r.id !== id);
       this.log = await api.log();
       this.modules = await api.modules();

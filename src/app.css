@@ -340,3 +340,9 @@ img.mark { border-radius: 50%; display: block; }
 /* Settings: what follows is only in development builds. */
 .section-rule { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .section-rule::before, .section-rule::after { content: ""; flex: 1; border-top: 1px dashed var(--rule-firm); }
+
+/* What Show opens in a request card: under a firm line, so the rows shown first and the ones it added stay apart */
+.status-grid > div.opened { border-top: 2px solid var(--rule-firm); }
+.scope-list { border-top: 2px solid var(--rule-firm); padding: 0 16px; background: var(--surface); }
+.scope-list .switch:first-child { border-top: 0; }
+.scope-list .switch:last-child { border-bottom: 0; }

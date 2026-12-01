@@ -1033,13 +1033,23 @@ impl Core {
     }
 
     pub async fn allow(&self, id: &str, period_secs: u64, writable: bool) -> Result<AnswerView, CoreError> {
+        self.allow_some(id, period_secs, writable, None).await
+    }
+
+    /// Allow with some values of a list left out: `keep` names the values of
+    /// the request to grant (`None`: all of them).
+    pub async fn allow_some(&self, id: &str, period_secs: u64, writable: bool, keep: Option<&[String]>) -> Result<AnswerView, CoreError> {
         // DEV-511: what the requester demands is checked before the request is
         // taken, so a refusal leaves it on screen and nothing is sent.
         let uvm = self.take_approval(id);
-        let wanted = {
+        let (wanted, narrowed) = {
             let live = self.live.lock().map_err(|_| CoreError::State("live poisoned".into()))?;
             let r = live.get(id).ok_or_else(|| CoreError::State("request no longer open".into()))?;
-            Uv::wanted(r.event.ctx.as_deref())
+            let narrowed = match keep {
+                None => None,
+                Some(k) => Some(event::narrow_scope(&r.scope, k).ok_or_else(|| CoreError::Verification("Nothing is left to allow. Keep at least one, or deny.".into()))?),
+            };
+            (Uv::wanted(r.event.ctx.as_deref()), narrowed)
         };
         if uvm < wanted {
             self.note(format!("allow {}: ctx wants {} but the approval had {}", brief(id, 6), wanted.as_str(), uvm.as_str()));
@@ -1056,12 +1066,14 @@ impl Core {
         let asked = event::wanted_ttl(r.event.ctx.as_deref());
         let period = if event::PERIODS.contains(&period_secs) || asked == Some(period_secs) { period_secs } else { event::PERIODS[0] };
         let actx = self.actx(&self.settings()?, uvm); // DEV-512, uvm DEV-511
-        let reply = event::allow(&r.event, &app, &module.eid, &module.pid, &r.scope, writable, now(), period, Some(&actx))?;
+        let scope = narrowed.clone().unwrap_or_else(|| r.scope.clone());
+        let left_out: Vec<&str> = r.scope.split('#').next().unwrap_or_default().split(' ').filter(|v| !scope.split('#').next().unwrap_or_default().split(' ').any(|k| k == *v)).collect();
+        let reply = event::allow(&r.event, &app, &module.eid, &module.pid, &scope, writable, now(), period, Some(&actx))?;
         let detail = format!("{} · {}", reply.scope, period_label(period));
         let result = self.client.allow(id, &r.pid, &reply).await;
         self.note(format!("allow {} scope={} period={}: {:?}", brief(id, 6), reply.scope, period, result));
         self.with_store(|s| s.update(|d| { d.mark_handled(id); if let Some(m) = d.modules.iter_mut().find(|m| m.pid == r.pid) { m.last_used = Some(now()); } }))?;
-        let note = Note::new("request.granted", Family::Answers, Level::Good, r.view.title.clone())
+        let mut note = Note::new("request.granted", Family::Answers, Level::Good, r.view.title.clone())
             .pid(&r.pid)
             .mono("Granted scope", reply.scope.clone())
             .mono("Asked scope", r.scope.clone())
@@ -1071,6 +1083,9 @@ impl Core {
             .mono("Event", id.to_string())
             .field("Asked from", place(&r.event.ipinfo_eid))
             .mono("Login context", serde_json::to_string(&actx).unwrap_or_default()); // DEV-512
+        if !left_out.is_empty() {
+            note = note.mono("Left out", left_out.join(" "));
+        }
         self.finish(&r, result, &detail, Outcome::Granted, note)
     }
 

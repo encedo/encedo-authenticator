@@ -124,7 +124,8 @@ export const api = {
   pairRefuse: (fid?: string) => call<void>("pair_refuse", { fid }),
   refresh: () => call<RequestView[]>("requests_refresh"),
   lastRefresh: () => call<RefreshReport>("last_refresh"),
-  allow: (id: string, periodSecs: number, writable: boolean) => call<AnswerView>("request_allow", { id, periodSecs, writable }),
+  /** `keep`: the values of a list to grant, the rest left out (absent: all). */
+  allow: (id: string, periodSecs: number, writable: boolean, keep?: string[]) => call<AnswerView>("request_allow", { id, periodSecs, writable, keep: keep ?? null }),
   deny: (id: string) => call<AnswerView>("request_deny", { id }),
   unpair: (pid: string) => call<void>("module_unpair", { pid }),
   forget: (pid: string) => call<void>("module_forget", { pid }),

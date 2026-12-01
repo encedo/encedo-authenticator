@@ -55,7 +55,27 @@
     return laid(out);
   });
   const more = $derived(req ? laid(req.details.map((d) => ({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono }))) : []);
-  let showMore = $state(false);
+  // browser previews only: ?open opens the details, ?off=<i> leaves value i out
+  const demo = typeof location !== "undefined" && !("__TAURI_INTERNALS__" in globalThis) ? new URLSearchParams(location.search) : null;
+  let showMore = $state(!!demo?.has("open"));
+
+  // Several values: one line each, in words, with a switch to leave it out (the
+  // phone may grant less than was asked, never more). A value's own details
+  // (a key's label and type, a drive) are its second line; codes stay out.
+  type Item = { title: string; value: string; sub: string };
+  const items = $derived.by(() => {
+    if (!req || req.kind !== "multi") return [] as Item[];
+    const out: Item[] = [];
+    for (const d of req.details) {
+      if (d.mono) out.push({ title: d.label, value: d.value, sub: d.value.startsWith("storage:") ? d.value.replace(/^storage:/, "").replace(/:r[ow]$/, "") : "" });
+      else if (out.length && d.label !== "Key id") out.at(-1)!.sub = [d.label === "Label" ? d.value : "", out.at(-1)!.sub, d.label === "Type" ? d.value : ""].filter(Boolean).join(" · ");
+    }
+    return out;
+  });
+  // svelte-ignore state_referenced_locally
+  let keep = $state<boolean[]>((app.request(id)?.details ?? []).filter((d) => d.mono).map((_, i) => demo?.get("off") !== String(i)));
+  const kept = $derived(items.filter((_, i) => keep[i] !== false).length);
+  const headTitle = $derived(items.length > 1 ? `${items[0].title} + ${items.length - 1} more` : req?.title ?? "");
 
   // a note longer than its line: Show opens the row to the whole text
   let noteOpen = $state(false);
@@ -75,8 +95,10 @@
       : PERIODS,
   );
   const periodLabel = $derived(fmtPeriod(period));
+  const driveKept = $derived(!items.length || items.some((it, i) => keep[i] !== false && it.value.startsWith("storage:")));
   const allowLabel = $derived(
-    !req ? "" : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}`
+    !req ? "" : items.length && kept < items.length ? `Allow ${kept} of ${items.length} for ${periodLabel}`
+      : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}`
       // a drive asked read-only: no switch (the phone only narrows), and the button says so
       : /(^|\s)storage:disk[^\s#]*/.test(req.scope) && req.ask_period ? `Allow read-only for ${periodLabel}`
       : req.ask_period ? `Allow for ${periodLabel}` : "Allow",
@@ -97,7 +119,7 @@
       </div>
 
       <div class="card asking">
-        <div class="card-head"><span>scope</span><span class="v truncate">{req.title}</span></div>
+        <div class="card-head"><span>scope</span><span class="v truncate">{headTitle}</span></div>
         <dl class="status-grid laid">
           {#each cells as c}
             {#if c.truncate}
@@ -109,13 +131,22 @@
               <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono}>{c.dd}</dd></div>
             {/if}
           {/each}
-          {#if showMore}
-            {#each more as c}
-              <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono}>{c.dd}</dd></div>
+          {#if showMore && !items.length}
+            {#each more as c, i}
+              <div class:wide={c.wide} class:opened={i === 0}><dt>{c.dt}</dt><dd class:mono={c.mono}>{c.dd}</dd></div>
             {/each}
           {/if}
         </dl>
-        {#if more.length}
+        {#if showMore && items.length}
+          <div class="scope-list opened">
+            {#each items as it, i}
+              <Switch label={it.title} hint={it.sub || undefined} bind:checked={keep[i]} />
+            {/each}
+          </div>
+        {/if}
+        {#if items.length}
+          <div class="card-foot"><span>{kept === items.length ? `${items.length} scopes` : `${kept} of ${items.length} scopes`}</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Hide" : "Show"}</button></div>
+        {:else if more.length}
           <div class="card-foot"><span>{more.length} {more.length === 1 ? "detail" : "details"} of the scope</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Hide" : "Show"}</button></div>
         {/if}
       </div>
@@ -130,7 +161,7 @@
           </div>
         </div>
       {/if}
-      {#if req.ask_writable}
+      {#if req.ask_writable && driveKept}
         <div>
           <Switch label="Allow writing" hint={writable ? "While unlocked, the contents are as safe as the host" : "Read-only: the host may read the drive, not change it"} bind:checked={writable} />
         </div>
@@ -141,7 +172,7 @@
     </div>
     <div class="screen-actions row">
       <button class="button exposed" disabled={app.busy} onclick={() => app.resolve(id, false, period, writable)}>Deny</button>
-      <button class="button" disabled={app.busy} onclick={() => app.resolve(id, true, period, writable)}>{app.busy ? "Sending…" : allowLabel}</button>
+      <button class="button" disabled={app.busy || (items.length > 0 && kept === 0)} onclick={() => app.resolve(id, true, period, writable && driveKept, items.length && kept < items.length ? items.filter((_, i) => keep[i] !== false).map((it) => it.value) : undefined)}>{app.busy ? "Sending…" : allowLabel}</button>
     </div>
   {:else}
     <div class="screen-body">

@@ -950,6 +950,12 @@ impl Core {
             }
         }
         report.shown = out.len();
+        // Oldest first within one check: the broker lists events in no promised
+        // order, and two requests a second apart must not swap places (live test
+        // E3, 2026-12-01). Requests of one kind live alike (1 h, a key 15 min), so
+        // the one that ends first was asked first; across checks the screen keeps
+        // the order they came in.
+        out.sort_by_key(|v| v.exp);
         // Nothing is written when there was nobody to ask about: the journal says
         // what happened, and a check that did not happen is not an event.
         // Folded at the write, not only on the screen: a check every 15 s must not

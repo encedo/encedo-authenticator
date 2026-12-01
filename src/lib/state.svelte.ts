@@ -557,8 +557,12 @@ class AppState {
     if (!inTauri || this.busy) return;
     this.busy = true;
     try {
-      const list = await api.refresh();
+      const fresh = await api.refresh();
       this.online = true;
+      // in the order they came: the ones already on screen keep their places,
+      // new ones go after them (the core orders a batch by expiry)
+      const known = new Map(this.pending.map((r, i) => [r.id, i]));
+      const list = [...fresh].sort((a, b) => (known.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (known.get(b.id) ?? Number.MAX_SAFE_INTEGER));
       this.pending = list;
       this.log = await api.log();
       this.lastRefresh = await api.lastRefresh().catch(() => null);

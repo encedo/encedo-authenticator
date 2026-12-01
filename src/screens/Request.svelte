@@ -41,7 +41,7 @@
     if (!req) return [] as Cell[];
     const out: Cell[] = [];
     // DEV-512: the requester's own words, plain text, not verified
-    if (req.note) out.push({ dt: "Says it is for", dd: req.note, wide: true, truncate: true });
+    if (req.note) out.push({ dt: "Requester's note · not verified", dd: req.note, wide: true, truncate: true });
     // DEV-511: what the requester demands for Allow (ctx)
     if (req.uv) out.push({ dt: "Allow needs", dd: req.uv === "bio" ? "Your fingerprint or face, not the PIN" : "Your confirmation on this phone", wide: true });
     // one row for the module: its host, and the name only when it says something else
@@ -56,6 +56,17 @@
   });
   const more = $derived(req ? laid(req.details.map((d) => ({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono }))) : []);
   let showMore = $state(false);
+
+  // a note longer than its line: Show opens the row to the whole text
+  let noteOpen = $state(false);
+  let noteCut = $state(false);
+  function measure(el: HTMLElement) {
+    const check = () => { if (!noteOpen) noteCut = el.scrollWidth > el.clientWidth + 1; };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return { destroy: () => ro.disconnect() };
+  }
 
   // the four offered, and the asked one in its place when it is none of them
   const periods = $derived(
@@ -89,7 +100,14 @@
         <div class="card-head"><span>scope</span><span class="v truncate">{req.title}</span></div>
         <dl class="status-grid laid">
           {#each cells as c}
-            <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono} class:truncate={c.truncate}>{c.dd}</dd></div>
+            {#if c.truncate}
+              <div class:wide={c.wide}>
+                <dt class="between"><span>{c.dt}</span>{#if noteCut}<button class="copy" aria-expanded={noteOpen} onclick={() => (noteOpen = !noteOpen)}>{noteOpen ? "Hide" : "Show"}</button>{/if}</dt>
+                <dd class:truncate={!noteOpen} use:measure>{c.dd}</dd>
+              </div>
+            {:else}
+              <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono}>{c.dd}</dd></div>
+            {/if}
           {/each}
           {#if showMore}
             {#each more as c}

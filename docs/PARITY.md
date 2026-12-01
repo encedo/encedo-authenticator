@@ -18,7 +18,7 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 | `allbypid` → `GET event` → dekrypcja scope | ✅ 🧪 | żywy HEM + OIDC, build 15; test: zdarzenie otwierane raz, `pid` w ścieżce w formie URL |
 | Weryfikacja MAC scope, `exp` przed pokazaniem | ✅ 🧪 | **[v2]** testy z podmienionym MAC-iem i z wygasłym zdarzeniem |
 | Tabela scope’ów i teksty | ✅ | `scope.rs`, nowy głos (STYLE.md), `keytype2string` |
-| Allow z okresem 15 min / 1 h / 8 h / 24 h i `:rw` | ✅ 🧪 | potwierdzone w OIDC; w teście moduł weryfikuje `authreply`, okres spoza listy spada do 15 min |
+| Allow z okresem i `:rw` | ✅ 🧪 | **[v2]** 15 min / 1 h / 4 h / 12 h (FW tnie do 12 h), domyślnie `ttl=` z `ctx`, bez niego 15 min; `:rw` tylko gdy o nie proszono (test na żywo 1 grudnia, A3/A5/A6); okres spoza listy i inny niż `ttl` spada do 15 min |
 | Deny (`DELETE event`) | ✅ 🧪 | |
 | Mapowanie 401 / 404 / 410 cancelled / 410 / 5xx | 🟡 🧪 | każdy kod (plus 418 i śmieci w odpowiedzi) sprawdzony w testach; na żywo niesprawdzone |
 | Unpair z aplikacji (`/notify/session` + `subscribers/delete`) | 🟡 🧪 | broker odpowiada 404 także Managerowi, do wyjaśnienia po stronie brokera; test: dowód z nonce przyjęty przez moduł, 404 zostawia moduł, „Remove from this phone anyway” go usuwa |

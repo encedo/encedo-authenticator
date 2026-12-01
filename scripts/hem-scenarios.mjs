@@ -106,7 +106,11 @@ function scenarios(k) {
     { id: 'A3', scope: 'storage:disk0:rw', note: 'A3 · write is ON? Keep it on, Allow for 8 h', expect: { answer: 'allow', period: 28800, scope: ['storage:disk0:rw'] } },
     { id: 'A4', scope: 'storage:disk1:rw', note: 'A4 · turn write OFF, Allow for 15 min (read-only)', expect: { answer: 'allow', period: 900, scope: ['storage:disk1'] } },
     { id: 'A5', scope: 'storage:disk0', note: 'A5 · read-only asked: write is OFF? Turn it ON, Allow', info: 'can the phone widen a read-only request to :rw?', expect: { answer: 'allow' } },
-    { id: 'A6', scope: 'logger:get', note: 'A6 · Allow for 24 h', info: 'the module caps a token at 12 h', expect: { answer: 'allow', period: 43200, scope: ['logger:get'] } },
+    { id: 'A6', scope: 'logger:get', note: 'A6 · Allow for 12 h', expect: { answer: 'allow', period: 43200, scope: ['logger:get'] } },
+    { id: 'T1', scope: 'keymgmt:list', note: 'T1 · no ttl: 15 min chosen? Allow as it is', expect: { answer: 'allow', period: 900 } },
+    { id: 'T2', scope: 'keymgmt:list', ttl: 3600, note: 'T2 · ttl=3600: 1 h chosen? Allow as it is', expect: { answer: 'allow', period: 3600, ctx: 'ttl=3600' } },
+    { id: 'T3', scope: 'keymgmt:list', ttl: 1800, note: 'T3 · ttl=1800: a "30 min" button, chosen? Allow as it is', expect: { answer: 'allow', period: 1800, ctx: 'ttl=1800' } },
+    { id: 'T4', scope: 'keymgmt:list', ttl: 1800, note: 'T4 · ttl=1800 asked: choose 4 h instead, Allow', expect: { answer: 'allow', period: 14400 } },
     { id: 'A7', scope: 'auth:ext:pair', note: 'A7 · "Pair a phone" - Deny', expect: { answer: 'deny' } },
 
     // B: several scopes in one request
@@ -143,7 +147,7 @@ function scenarios(k) {
 // ---- one request, the way hem-sdk-js authorizeRemote does it, with the answer kept whole -------
 async function ask(s, { log }) {
   const session = await broker.session();
-  const ctx = [s.ctx, s.require?.uv && `uv=${s.require.uv}`].filter(Boolean).join(';') || null;
+  const ctx = [s.ctx, s.require?.uv && `uv=${s.require.uv}`, s.ttl && `ttl=${s.ttl}`].filter(Boolean).join(';') || null;
   const body = { ...session, scope: s.scope };
   if (ctx) body.ctx = ctx;
   if (s.note) body.note = s.note;

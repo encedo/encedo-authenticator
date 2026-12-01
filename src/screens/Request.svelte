@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { app, PERIODS, shortPid } from "../lib/state.svelte";
+  import { app, PERIODS, fmtPeriod, shortPid } from "../lib/state.svelte";
   import Masthead from "../lib/Masthead.svelte";
   import Switch from "../lib/Switch.svelte";
 
   let { id }: { id: string } = $props();
   const req = $derived(app.request(id));
 
-  let period = $state(3600);
+  // what the request asks for (`ttl=` in ctx), 15 min without it; the person can change it
+  // svelte-ignore state_referenced_locally
+  let period = $state(app.request(id)?.ttl ?? 900);
   let writable = $state(false);
   let now = $state(Math.floor(Date.now() / 1000));
   let total = 120;
@@ -55,7 +57,13 @@
   const more = $derived(req ? laid(req.details.map((d) => ({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono }))) : []);
   let showMore = $state(false);
 
-  const periodLabel = $derived(PERIODS.find((p) => p.secs === period)?.label ?? "");
+  // the four offered, and the asked one in its place when it is none of them
+  const periods = $derived(
+    req?.ttl && !PERIODS.some((p) => p.secs === req.ttl)
+      ? [...PERIODS, { secs: req.ttl, label: fmtPeriod(req.ttl) }].sort((a, b) => a.secs - b.secs)
+      : PERIODS,
+  );
+  const periodLabel = $derived(fmtPeriod(period));
   const allowLabel = $derived(
     !req ? "" : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}`
       // a drive asked read-only: no switch (the phone only narrows), and the button says so
@@ -98,7 +106,7 @@
         <div class="field">
           <span class="label">For how long</span>
           <div class="segmented" role="group" aria-label="Access period">
-            {#each PERIODS as p}
+            {#each periods as p}
               <button aria-pressed={period === p.secs} onclick={() => (period = p.secs)}>{p.label}</button>
             {/each}
           </div>

@@ -515,6 +515,21 @@ fn serve_event_with_ctx(f: &Fixture, aid: &str, ctx: &str) {
     f.broker.on("POST", EVENT, 200, "{}");
 }
 
+/// `ttl=` in `ctx`: the request says how long, the screen starts there, and
+/// that period is accepted although it is not one of the four offered.
+#[tokio::test]
+async fn ctx_ttl_is_the_period_asked_for() {
+    let f = Fixture::new().await;
+    let aid = f.pair().await;
+    serve_event_with_ctx(&f, &aid, "uv=none;ttl=1800");
+    let request = &f.core.refresh().await.expect("refresh")[0];
+    assert_eq!(request.ttl, Some(1800));
+    let answer = f.core.allow("ev1", 1800, false).await.expect("allow");
+    assert!(answer.detail.contains("30 min"), "{answer:?}");
+    let granted = f.hem.check_allow(&aid, JTI, &f.broker.last("POST", EVENT).json()).expect("grant");
+    assert_eq!(granted.exp - granted.iat, 1800);
+}
+
 /// DEV-511: without a confirmation for this Allow, `uvm` is `none`.
 #[tokio::test]
 async fn allow_without_a_prompt_says_uvm_none() {

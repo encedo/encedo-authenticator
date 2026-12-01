@@ -271,8 +271,29 @@ fn grant_value(value: &str, writable: bool) -> String {
     }
 }
 
-/// Access periods offered by the UI, in seconds. v1: 15 min default, 1 h, 8 h, 24 h.
-pub const PERIODS: [u64; 4] = [15 * 60, 60 * 60, 8 * 60 * 60, 24 * 60 * 60];
+/// The longest token a module issues (FW 1.3, DEV-519): a longer `exp` in
+/// the authreply is cut to now + 12 h.
+pub const MAX_PERIOD: u64 = 12 * 60 * 60;
+
+/// Access periods offered by the UI, in seconds: 15 min (the default without
+/// `ttl=` in `ctx`, as v1), 1 h, 4 h, 12 h. v1 offered 8 h and 24 h; since
+/// DEV-519 the module cuts anything past 12 h.
+pub const PERIODS: [u64; 4] = [15 * 60, 60 * 60, 4 * 60 * 60, MAX_PERIOD];
+
+/// How long the requester wants the token to live: `ttl=<seconds>` in `ctx`
+/// (the first such item), held to 60 s .. [`MAX_PERIOD`]. A convention between
+/// requester and app (hem-sdk-js `authorizeRemote` `ttl`): `ctx` is bound into
+/// the request's jti (DEV-514), so it cannot be changed on the way, and it
+/// comes back in the token. The person can still choose another period.
+pub fn wanted_ttl(ctx: Option<&str>) -> Option<u64> {
+    ctx.unwrap_or_default()
+        .split(';')
+        .filter_map(|item| item.split_once('='))
+        .find(|(k, _)| k.trim() == "ttl")
+        .and_then(|(_, v)| v.trim().parse::<u64>().ok())
+        .filter(|&s| s > 0)
+        .map(|s| s.clamp(60, MAX_PERIOD))
+}
 
 /// Seal `scope` the way a module does when it issues an event: the other end of
 /// [`open_scope`], under the same session key. Only for the `hem` simulator and

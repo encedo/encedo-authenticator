@@ -358,6 +358,21 @@ mod tests {
         assert_eq!(Uv::wanted(with.ctx.as_deref()), Uv::Bio);
     }
 
+    /// `ttl=` in `ctx`: the first item, in seconds, held to 60 s .. 12 h.
+    #[test]
+    fn ctx_says_how_long_the_token_should_live() {
+        use crate::event::wanted_ttl;
+        assert_eq!(wanted_ttl(None), None);
+        assert_eq!(wanted_ttl(Some("uv=bio")), None);
+        assert_eq!(wanted_ttl(Some("ttl=3600")), Some(3600));
+        assert_eq!(wanted_ttl(Some("oidc; ttl = 1800 ;uv=pin")), Some(1800));
+        assert_eq!(wanted_ttl(Some("ttl=86400")), Some(43200));
+        assert_eq!(wanted_ttl(Some("ttl=5")), Some(60));
+        assert_eq!(wanted_ttl(Some("ttl=0;ttl=900")), None);
+        assert_eq!(wanted_ttl(Some("ttl=1h")), None);
+        assert_eq!(wanted_ttl(Some("ttl=-5")), None);
+    }
+
     /// DEV-512 / DEV-513: the broker's `note` is optional; old and new broker replies both parse.
     #[test]
     fn event_note_is_optional() {

@@ -13,6 +13,8 @@ export interface RequestView {
   note: string | null;
   /** What the requester demands for Allow (DEV-511, `uv` in `ctx`): biometrics only, or any confirmation. */
   uv?: "bio" | "pin" | null;
+  /** How long the requester wants the token (`ttl=` in `ctx`), 60 s .. 12 h; absent: 15 min is the default. */
+  ttl?: number | null;
   kind: string; title: string; phrase: string; details: Detail[]; ask_period: boolean; ask_writable: boolean; writable_default: boolean; known: boolean;
 }
 export type Outcome = "granted" | "denied" | "expired" | "cancelled" | "rejected" | "error" | "paired" | "unpaired";

@@ -112,6 +112,6 @@ export function summary(req: RequestView, periodSecs: number, writable: boolean)
   const base = (i < 0 ? req.scope : req.scope.slice(0, i)).split(" ")
     .map((v) => { const b = v.replace(/:rw$/, ""); return rw && v.startsWith("storage:disk") ? b.replace(/:ro$/, "") + ":rw" : b; })
     .join(" ") + meta;
-  const label = { 900: "15 min", 3600: "1 h", 28800: "8 h", 86400: "24 h" }[periodSecs] ?? `${periodSecs / 60} min`;
+  const label = { 900: "15 min", 3600: "1 h", 14400: "4 h", 43200: "12 h" }[periodSecs] ?? `${periodSecs / 60} min`;
   return `${base} · ${label}`;
 }

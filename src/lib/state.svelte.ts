@@ -30,7 +30,7 @@ function pairedRows(label: string, host: string, account: string, kid: string, c
 function answerRows(req: RequestView, granted: boolean, periodSecs: number, writable: boolean): ResultRow[] {
   const rows: ResultRow[] = [{ label: "Request", value: req.title }];
   if (granted && req.ask_period) {
-    const p = PERIODS.find((x) => x.secs === periodSecs)?.label ?? `${periodSecs} s`;
+    const p = fmtPeriod(periodSecs);
     rows.push({ label: "For", value: req.ask_writable ? `${p} · ${writable ? "read-write" : "read-only"}` : p });
   }
   const kids = [...req.scope.matchAll(/keymgmt:use:([0-9a-fA-F]+)/g)].map((m) => m[1]);
@@ -830,6 +830,14 @@ export function count(n: number, one: string, many = one + "s"): string {
   const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
   return `${n < 10 ? words[n] : n} ${n === 1 ? one : many}`;
 }
+/** The periods offered; the module cuts a token at 12 h (FW 1.3, DEV-519). */
 export const PERIODS: { secs: number; label: string }[] = [
-  { secs: 900, label: "15 min" }, { secs: 3600, label: "1 h" }, { secs: 28800, label: "8 h" }, { secs: 86400, label: "24 h" },
+  { secs: 900, label: "15 min" }, { secs: 3600, label: "1 h" }, { secs: 14400, label: "4 h" }, { secs: 43200, label: "12 h" },
 ];
+
+/** 1800 -> "30 min", 7200 -> "2 h", as the core labels a period. */
+export function fmtPeriod(secs: number): string {
+  if (secs >= 3600 && secs % 3600 === 0) return `${secs / 3600} h`;
+  if (secs % 60 === 0) return `${secs / 60} min`;
+  return `${secs} s`;
+}

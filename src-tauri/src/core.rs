@@ -163,6 +163,9 @@ pub struct RequestView {
     /// DEV-511: what the requester demands for an Allow, from `ctx`: `bio`
     /// (biometrics, no PIN instead) or `pin` (either); absent when nothing.
     pub uv: Option<&'static str>,
+    /// How long the requester wants the token (`ttl=` in `ctx`), held to
+    /// 60 s .. 12 h; the default period when given, 15 min otherwise.
+    pub ttl: Option<u64>,
     #[serde(flatten)]
     pub view: ScopeView,
 }
@@ -1010,7 +1013,7 @@ impl Core {
 
     fn view_of(&self, id: &str, r: &LiveRequest) -> RequestView {
         let (label, host) = self.with_store(|s| Ok(s.data.module(&r.pid).map(|m| (m.label.clone(), m.host.clone())))).ok().flatten().unwrap_or_default();
-        RequestView { id: id.into(), pid: r.pid.clone(), module_label: label, host, scope: r.scope.clone(), exp: r.event.exp, issuer: r.event.ipinfo_eid.clone(), note: note_of(&r.event), uv: wanted_of(&r.event), view: r.view.clone() }
+        RequestView { id: id.into(), pid: r.pid.clone(), module_label: label, host, scope: r.scope.clone(), exp: r.event.exp, issuer: r.event.ipinfo_eid.clone(), note: note_of(&r.event), uv: wanted_of(&r.event), ttl: event::wanted_ttl(r.event.ctx.as_deref()), view: r.view.clone() }
     }
 
     /// This request will never be shown: remember it as handled and say why.
@@ -1043,7 +1046,9 @@ impl Core {
         let writable = writable && r.view.ask_writable;
         let module = self.with_store(|s| Ok(s.data.module(&r.pid).cloned()))?.ok_or_else(|| CoreError::State("module gone".into()))?;
         let app = KeyPair::from_secret(b64_decode_32(&module.aid_prv).ok_or(CoreError::State("bad aid_prv".into()))?);
-        let period = if event::PERIODS.contains(&period_secs) { period_secs } else { event::PERIODS[0] };
+        // one of the offered periods, or the one the request asked for (`ttl=`)
+        let asked = event::wanted_ttl(r.event.ctx.as_deref());
+        let period = if event::PERIODS.contains(&period_secs) || asked == Some(period_secs) { period_secs } else { event::PERIODS[0] };
         let actx = self.actx(&self.settings()?, uvm); // DEV-512, uvm DEV-511
         let reply = event::allow(&r.event, &app, &module.eid, &module.pid, &r.scope, writable, now(), period, Some(&actx))?;
         let detail = format!("{} · {}", reply.scope, period_label(period));
@@ -1295,10 +1300,8 @@ pub fn short(s: &str) -> String {
 
 pub fn period_label(secs: u64) -> String {
     match secs {
-        900 => "15 min".into(),
-        3600 => "1 h".into(),
-        28800 => "8 h".into(),
-        86400 => "24 h".into(),
-        s => format!("{} min", s / 60),
+        s if s >= 3600 && s % 3600 == 0 => format!("{} h", s / 3600),
+        s if s % 60 == 0 => format!("{} min", s / 60),
+        s => format!("{s} s"),
     }
 }

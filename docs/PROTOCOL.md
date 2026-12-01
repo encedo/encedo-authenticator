@@ -72,6 +72,7 @@ zdarzenia. Jedno zdarzenie naraz (`_eventBeingHandled`).
    wymaga biometrii w tym zatwierdzeniu (monit bez PIN-u urządzenia); `uv=pin`: wystarczy PIN albo
    biometria. Niespełnione wymaganie: nic nie idzie, żądanie zostaje na ekranie; bez biometrii na
    telefonie przy `uv=bio` Allow nie jest możliwe (zostaje Deny). Sprawdza to rdzeń przed odpowiedzią.
+   **[v2]** `ttl=<sekundy>`: ile ma żyć token (konwencja zleceniodawca–aplikacja, hem-sdk-js `authorizeRemote` `ttl`); pierwszy element, 60 s–12 h (dłuższy przycinany, bo FW od DEV-519 tnie token do 12 h). Ekran zaczyna wybór okresu od tej wartości (bez `ttl`: 15 min), osoba może wybrać inny; ten okres rdzeń przyjmuje obok czterech oferowanych (15 min, 1 h, 4 h, 12 h). Zmieniony po drodze `ttl` daje 401 jak każda zmiana `ctx`.
    Odpowiedź Allow odsyła ten sam `ctx` w claimach, bajt w bajt (1-64 bajty, inaczej pomijany): FW 1.3
    bierze `ctx` tokenu z authreply, bo żądania już nie pamięta. **[DEV-514]** HEM sprawdza ten `ctx` z
    żądaniem: `ext/request` wiąże go w MAC-u jti, `ext/token` liczy MAC z `ctx` z authreply. Zmieniony,
@@ -95,7 +96,7 @@ zdarzenia. Jedno zdarzenie naraz (`_eventBeingHandled`).
    `b64json` to `{t: "<hex typu klucza>", l: "<label>"}`, a typ jest tłumaczony przez `keytype2string`
    (`base.js`). Scope spoza tabeli: wpis w archiwum, zdarzenie oznaczone jako obsłużone, powrót do home.
 6. Ekran decyzji: nagłówek i opis ze scope, geolokalizacja wystawcy, opcje: okres dostępu 15 min (domyślnie),
-   1 h, 8 h, 24 h; dla `storage:*` przełącznik „Permission to write” (`:rw`).
+   1 h, 8 h, 24 h; dla `storage:*` przełącznik „Permission to write” (`:rw`). **[v2]** 15 min, 1 h, 4 h, 12 h (FW tnie do 12 h), start od `ttl=` z `ctx`; przełącznik zapisu tylko gdy prośba ma `:rw` (telefon tylko zawęża).
 7. Zgoda:
    ```
    scope' = scope bez ":rw" (+ ":rw" jeśli przełącznik włączony)

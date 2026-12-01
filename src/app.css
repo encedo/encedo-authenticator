@@ -135,6 +135,7 @@ html.android { --safe-top: 0px; --safe-bottom: 0px; }
 .field input::placeholder { color: var(--muted); }
 .field input.mono { font-family: var(--mono); font-size: 13px; }
 .field .hint { font-size: 13px; color: var(--muted); }
+.field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 
 .segmented { display: flex; border: 1px solid var(--rule-firm); border-radius: 5px; overflow: hidden; background: var(--surface); }
 .segmented button { flex: 1; min-height: 44px; border: 0; border-left: 1px solid var(--rule-firm); background: none; color: var(--ink-soft); font-family: var(--mono); font-size: 13px; cursor: pointer; }

@@ -25,11 +25,11 @@
     <div class="page-head">
       <p class="eyebrow">About</p>
       <h1>
-        Keys stay inside; this phone answers for you.
+        Keys stay inside; this phone responds for you.
         <Help
           label="What this app is"
           parts={[
-            { term: "Its half of the job", text: "The Authenticator is the other half of every sensitive operation on an Encedo HEM: the module asks, this phone signs the answer." },
+            { term: "Its half of the job", text: "The Authenticator is the other half of every sensitive operation on an Encedo HEM: the module asks, this phone signs the response." },
             { term: "What leaves the phone", text: "A signed yes or no, and a push token so the broker can wake the app. Nothing else." },
             { term: "What stays", text: "One private key per module, in the secure element, and ninety days of history, encrypted on this phone." },
           ]}

@@ -918,7 +918,7 @@ impl Core {
                             .about("the scope did not match its MAC")
                             .outcome(Outcome::Rejected)
                             .mono("Event", p.event_id.clone())
-                            .field("Why", "The scope and its MAC disagree, so the phone never showed the request and never answered it.")
+                            .field("Why", "The scope and its MAC disagree, so the phone never showed the request and never responded to it.")
                             .field("Broker told", "nothing; the module will time out"),
                     )?;
                     report.discarded.push(format!("{}: bad scope MAC", short(&p.event_id)));
@@ -928,10 +928,10 @@ impl Core {
                         &p.event_id,
                         Note::new("request.cancelled", Family::Answers, Level::Plain, "Request gone")
                             .pid(&p.pid)
-                            .about("answered elsewhere or withdrawn")
+                            .about("responded elsewhere or withdrawn")
                             .outcome(Outcome::Cancelled)
                             .mono("Event", p.event_id.clone())
-                            .field("Broker said", "410, so another phone answered or the module withdrew it"),
+                            .field("Broker said", "410, so another phone responded or the module withdrew it"),
                     )?;
                     report.discarded.push(format!("{}: gone (410)", short(&p.event_id)));
                 }
@@ -1079,7 +1079,7 @@ impl Core {
             Ok(()) => (ok, detail.to_string(), "accepted".to_string()),
             Err(NotifyError::Expired) => (Outcome::Expired, format!("{detail} · expired"), "404, the request had expired".into()),
             Err(NotifyError::Cancelled) => (Outcome::Cancelled, format!("{detail} · withdrawn"), "410, the module withdrew it".into()),
-            Err(NotifyError::HandledElsewhere) => (Outcome::Cancelled, format!("{detail} · another phone answered"), "410, another phone answered first".into()),
+            Err(NotifyError::HandledElsewhere) => (Outcome::Cancelled, format!("{detail} · another phone responded"), "410, another phone responded first".into()),
             Err(e) => (Outcome::Error, format!("{detail} · {e}"), format!("not delivered: {e}")),
         };
         let level = match outcome {
@@ -1130,7 +1130,7 @@ impl Core {
                     .pid(pid)
                     .about(format!("{} · still paired", module.label))
                     .mono("Endpoint", "POST /notify/subscribers/delete")
-                    .field("What it means", "The module can still think this phone answers for it. Remove the phone in the Manager, or remove the module from this phone only.")
+                    .field("What it means", "The module can still think this phone responds for it. Remove the phone in the Manager, or remove the module from this phone only.")
                     .because(&e),
             )?;
             return Err(e);

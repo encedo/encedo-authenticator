@@ -15,7 +15,7 @@
           label="How this works"
           parts={[
             { term: "What happens here", text: "Every request to use a key, unlock a drive or change the module comes here first. Nothing happens until you allow it." },
-            { term: "What this phone holds", text: "One private key per paired module, kept in the secure element. It signs your answers and never leaves the phone." },
+            { term: "What this phone holds", text: "One private key per paired module, kept in the secure element. It signs your responses and never leaves the phone." },
             { term: "What it needs", text: "Notifications, to hear a request. The camera, to pair. Both are asked for when first used." },
           ]}
         />

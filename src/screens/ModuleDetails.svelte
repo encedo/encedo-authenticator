@@ -29,7 +29,7 @@
           <Help
             label="About this module"
             parts={[
-              { term: "Last answer", text: m.last_used ? `This phone last answered for it on ${fmtDateTime(m.last_used)}.` : "This phone has not answered for it yet." },
+              { term: "Last response", text: m.last_used ? `This phone last responded to it on ${fmtDateTime(m.last_used)}.` : "This phone has not responded to it yet." },
               { term: "KID", text: "The public half of the key this phone made for this module. The module knows this phone by it, and it is the name to look for in the Manager's list of paired phones. The private half never leaves the secure element." },
               { term: "What unpairing costs", text: "The module forgets this phone and removes it from its keychain. Requests stop at once. Pairing again means a new QR code from the Manager." },
             ]}
@@ -39,7 +39,7 @@
       <div class="card">
         <dl class="status-grid">
           <div><dt>Paired</dt><dd>{fmtDate(m.paired_at)}</dd></div>
-          <div><dt>Answers</dt><dd>{answers.length}</dd></div>
+          <div><dt>Responses</dt><dd>{answers.length}</dd></div>
           <div class="wide"><dt>Host</dt><dd class="mono">{m.host}</dd></div>
           <div class="wide"><dt>Account</dt><dd>{m.email || m.user || "—"}</dd></div>
           <div class="wide">

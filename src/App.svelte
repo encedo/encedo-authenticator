@@ -38,7 +38,7 @@
   {:else if s.name === "pair"}<Pair />
   {:else if s.name === "pairConfirm"}<PairConfirm preview={s.preview} raw={s.raw} />
   {:else if s.name === "request"}<Request id={s.id} />
-  {:else if s.name === "result"}<Result outcome={s.outcome} title={s.title} detail={s.detail} />
+  {:else if s.name === "result"}<Result outcome={s.outcome} title={s.title} detail={s.detail} rows={s.rows} />
   {:else if s.name === "history"}<History pid={s.pid} />
   {:else if s.name === "settings"}<Settings />
   {:else if s.name === "about"}<About />

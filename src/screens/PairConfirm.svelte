@@ -8,6 +8,7 @@
   // "my" does not. The field is editable anyway.
   // svelte-ignore state_referenced_locally
   let name = $state(preview.hostname || "New module");
+  let showLink = $state(false);
 </script>
 
 <div class="screen">
@@ -16,14 +17,14 @@
     <div class="page-head">
       <p class="eyebrow" class:exposed={preview.already_paired}>{preview.already_paired ? "Pairing · already paired" : "Pairing · link verified"}</p>
       {#if preview.already_paired}
-        <h1>This phone already answers for {preview.hostname}.
+        <h1>This phone already responds to {preview.hostname}.
           <Help
             label="Why this is blocked"
             parts={[{ term: "Already paired", text: "The module is in the list. Pairing again would put a second key in its keychain; unpair first if that is what you want." }]}
           />
         </h1>
       {:else}
-        <h1>{preview.hostname} wants this phone to answer for it.
+        <h1>Incoming pairing request.
           <Help
             label="What pairing does"
             parts={[
@@ -49,7 +50,7 @@
       </div>
     {/if}
     <div class="card asking">
-      <div class="card-head"><span>Request</span><span class="v">auth:ext:pair</span></div>
+      <div class="card-head"><span>Request</span></div>
       <dl class="status-grid">
         <div class="wide"><dt>Host</dt><dd class="mono">{preview.hostname || "—"}</dd></div>
         <div class="wide"><dt>Account</dt><dd>{preview.email || preview.user || "—"}</dd></div>
@@ -58,13 +59,16 @@
       </dl>
     </div>
     <div class="field">
-      <span class="label">Pairing link</span>
-      <div class="blob">{preview.link}</div>
+      <div class="field-row">
+        <span class="label">Pairing link</span>
+        <button class="button quiet small" aria-expanded={showLink} onclick={() => (showLink = !showLink)}>{showLink ? "Hide" : "Show"}</button>
+      </div>
+      {#if showLink}<div class="blob">{preview.link}</div>{/if}
     </div>
     <div class="field">
       <label for="label">Name on this phone</label>
       <input id="label" bind:value={name} placeholder="Module label" />
-      <span class="hint">Only this phone sees the name. The module knows the phone by its key.</span>
+      <span class="hint">The name is seen only on this device.</span>
     </div>
   </div>
   <div class="screen-actions row">

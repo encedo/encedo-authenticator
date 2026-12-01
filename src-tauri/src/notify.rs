@@ -31,7 +31,7 @@ pub enum NotifyError {
     #[error("the request was cancelled on the module (410)")]
     Cancelled,
     /// 410 otherwise: another authenticator answered first.
-    #[error("another phone already answered (410)")]
+    #[error("another phone already responded (410)")]
     HandledElsewhere,
     /// 5xx.
     #[error("the broker is unavailable ({0})")]

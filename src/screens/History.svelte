@@ -10,7 +10,7 @@
 
   const families: { id: Family | "all"; label: string }[] = [
     { id: "all", label: "All" },
-    { id: "answers", label: "Answers" },
+    { id: "answers", label: "Responses" },
     { id: "modules", label: "Modules" },
     { id: "push", label: "Push" },
     { id: "broker", label: "Broker" },
@@ -130,7 +130,7 @@
           label="What the history keeps"
           parts={[
             { term: "Where it lives", text: "On this phone, in the same encrypted file as your keys. Nothing is sent anywhere." },
-            { term: "How long", text: "Ninety days. Answers, pairings and pushes are sealed: each one covers the one before it, so an edited or missing entry is noticed." },
+            { term: "How long", text: "Ninety days. Responses, pairings and pushes are sealed: each one covers the one before it, so an edited or missing entry is noticed." },
             { term: "Repeats", text: "The same event over and over is one row with a count, from the first time to the last." },
             { term: "Trace", text: "The running commentary of what the app did, kept apart because it is not part of the record." },
           ]}

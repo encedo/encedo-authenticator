@@ -5,6 +5,33 @@ import * as mock from "./mock";
 import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
 
+/** One line of the card on the result screen. */
+export type ResultRow = { label: string; value: string; mono?: boolean };
+
+/** What a new pairing amounts to: the name, the host only when the name is not
+ * the host already, the account, and the KID the Manager lists this phone by. */
+function pairedRows(label: string, host: string, account: string, kid: string): ResultRow[] {
+  const rows: ResultRow[] = [{ label: "Name", value: label }];
+  if (host && host !== label) rows.push({ label: "Host", value: host, mono: true });
+  if (account) rows.push({ label: "Account", value: account });
+  rows.push({ label: "KID", value: kid, mono: true });
+  return rows;
+}
+
+/** The card after an answer: the request in words, for how long, the key id
+ * when a key was asked for, and the requester's note. */
+function answerRows(req: RequestView, granted: boolean, periodSecs: number, writable: boolean): ResultRow[] {
+  const rows: ResultRow[] = [{ label: "Request", value: req.title }];
+  if (granted && req.ask_period) {
+    const p = PERIODS.find((x) => x.secs === periodSecs)?.label ?? `${periodSecs} s`;
+    rows.push({ label: "For", value: req.ask_writable ? `${p} · ${writable ? "read-write" : "read-only"}` : p });
+  }
+  const kids = [...req.scope.matchAll(/keymgmt:use:([0-9a-fA-F]+)/g)].map((m) => m[1]);
+  if (kids.length) rows.push({ label: kids.length === 1 ? "Key id" : "Key ids", value: kids.join(" "), mono: true });
+  if (req.note) rows.push({ label: "Note", value: req.note });
+  return rows;
+}
+
 export type Screen =
   | { name: "welcome" }
   | { name: "lock" }
@@ -14,7 +41,7 @@ export type Screen =
   | { name: "pair" }
   | { name: "pairConfirm"; preview: PairingPreview; raw: string }
   | { name: "request"; id: string }
-  | { name: "result"; outcome: Outcome; title: string; detail?: string }
+  | { name: "result"; outcome: Outcome; title: string; detail?: string; rows?: ResultRow[] }
   | { name: "history"; pid?: string }
   | { name: "settings" }
   | { name: "about" }
@@ -554,7 +581,7 @@ class AppState {
       const detail = mock.summary(req, periodSecs, writable);
       this.pending = this.pending.filter((r) => r.id !== id);
       this.log = [mock.entry(allow ? "request.granted" : "request.denied", req.title, detail, req.pid, allow ? "granted" : "denied"), ...this.log];
-      this.screen = { name: "result", outcome: allow ? "granted" : "denied", title: req.title, detail };
+      this.screen = { name: "result", outcome: allow ? "granted" : "denied", title: req.title, detail, rows: answerRows(req, allow, periodSecs, writable) };
       return;
     }
     this.allowNote = null;
@@ -594,7 +621,10 @@ class AppState {
       this.log = await api.log();
       this.modules = await api.modules();
       void this.loadHealth();
-      this.screen = { name: "result", outcome: a.outcome, title: a.title, detail: a.detail };
+      // granted / denied: what was asked in words, not the sealed scope; any other
+      // outcome keeps the core's line, which says what went wrong
+      const rows = a.outcome === "granted" || a.outcome === "denied" ? answerRows(req, a.outcome === "granted", periodSecs, writable) : undefined;
+      this.screen = { name: "result", outcome: a.outcome, title: a.title, detail: a.detail, rows };
     } catch (e) {
       // DEV-511: the demand of `ctx` was not met; nothing was sent, the request stays.
       if (e instanceof ApiError && e.code === "verification") { this.allowNote = e.message; return; }
@@ -683,14 +713,14 @@ class AppState {
     if (!inTauri) {
       const pid = crypto.randomUUID();
       this.modules = [...this.modules, { pid, aid: "mock-key-not-a-real-aid", label, host: preview.hostname, user: preview.user, email: preview.email, paired_at: Math.floor(Date.now() / 1000), last_used: null }];
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", detail: `${label} · ${preview.hostname}` };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid") };
       return;
     }
     this.busy = true;
     try {
       const m = await api.pairConfirm(label, this.push.token);
       await this.reloadModules();
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", detail: `${m.label} · ${m.host}` };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid) };
     } catch (e) {
       this.fail(e, "Pairing failed.");
     } finally {

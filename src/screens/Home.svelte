@@ -41,7 +41,7 @@
           parts={[
             { term: "Push", text: pushLine },
             { term: "Modules", text: `${count(app.modules.length, "module")} can ask you. A request from anything else is refused.` },
-            ...(app.online ? [] : [{ term: "Off the network", text: "An answer cannot be sent. The module keeps waiting, then gives up on its own." }]),
+            ...(app.online ? [] : [{ term: "Off the network", text: "A response cannot be sent. The module keeps waiting, then gives up on its own." }]),
             ...(app.busy ? [{ term: "Right now", text: "Asking the broker what is waiting." }] : []),
           ]}
         />
@@ -78,7 +78,7 @@
     {/if}
 
     <div class="card">
-      <div class="card-head"><span>Last 24 hours</span><span class="v">{count(recent.length, "answer")}</span></div>
+      <div class="card-head"><span>Last 24 hours</span></div>
       {#if recent.length}
         <ul class="records">
           {#each recent as e (e.id)}
@@ -91,7 +91,7 @@
           {/each}
         </ul>
       {:else}
-        <div class="empty">{answers.length ? `Nothing today. ${count(answers.length, "answer")} before that.` : "This phone has not answered anything yet."}</div>
+        <div class="empty">{answers.length ? `Nothing today. ${count(answers.length, "response")} before that.` : "This phone has not responded to a request yet."}</div>
       {/if}
       <div class="card-foot"><span>{app.health ? `${app.health.entries} sealed entries` : "history"}</span><button class="button quiet small" onclick={() => app.go({ name: "history" })}>Open history</button></div>
     </div>

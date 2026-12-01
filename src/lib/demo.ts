@@ -33,6 +33,7 @@ export function openDemo(d: string | null, theme?: string | null) {
       break;
     case "granted": app.go({ name: "result", outcome: "granted", title: "Unlock a drive", detail: "disk0 · read-write · 1 h" }); break;
     case "denied": app.go({ name: "result", outcome: "denied", title: "Delete the log" }); break;
+    case "paired": app.go({ name: "result", outcome: "paired", title: "Pair this phone", rows: [{ label: "Name", value: "hem-wh.encedo.local" }, { label: "Account", value: "chris@encedo.com" }, { label: "KID", value: "pQ3v8m0tZk1wRj7yXc2bN5aL9sE4dF6gH0iJ1kM2nO8=", mono: true }] }); break;
     case "expired": app.go({ name: "result", outcome: "expired", title: "Use the key" }); break;
     case "problem": app.go({ name: "problem", message: "api.encedo.com did not answer within 10 seconds. The request, if any, is still open on the module." }); break;
     default:

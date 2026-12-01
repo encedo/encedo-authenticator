@@ -70,7 +70,7 @@
     { id: "system", label: "System" },
   ];
   const heading = $derived(
-    app.settings.biometric_lock ? "This phone asks who you are before it answers." : "This phone answers without asking who you are.",
+    app.settings.biometric_lock ? "This phone asks who you are before it responds." : "This phone responds without asking who you are.",
   );
 </script>
 
@@ -96,7 +96,7 @@
       {#if confirmOff}
         <div class="card exposed">
           <div class="card-head"><span>Turn the lock off?</span></div>
-          <div class="status-note">The lock is on by default because it is what makes an Allow yours: without it, anyone holding this phone unlocked can approve a request, and every answer tells the module that nobody was verified. The storage key stops being bound to you as well.</div>
+          <div class="status-note">The lock is on by default because it is what makes an Allow yours: without it, anyone holding this phone unlocked can approve a request, and every response tells the module that nobody was verified. The storage key stops being bound to you as well.</div>
           <div class="card-foot">
             <button class="button quiet small" onclick={() => (confirmOff = false)}>Keep it on</button>
             <button class="button exposed small" onclick={turnLockOff}>Turn it off</button>
@@ -105,7 +105,7 @@
       {/if}
       <Switch label="Lock when in background" hint="Ask again after switching apps, or after 5 min untouched" bind:checked={app.settings.lock_on_background} onchange={() => app.saveSettings()} />
       {#if app.settings.biometric_lock}
-        <Switch label="Confirm every Allow" hint="Ask for your fingerprint again before an answer is sent; the PIN only on a phone without one" bind:checked={app.settings.confirm_each_allow} onchange={() => app.saveSettings()} />
+        <Switch label="Confirm every Allow" hint="Ask for your fingerprint again before a response is sent; the PIN only on a phone without one" bind:checked={app.settings.confirm_each_allow} onchange={() => app.saveSettings()} />
       {/if}
       {#if isDev}
         <Switch label="Allow screenshots" hint="Development build only: screenshots, and the app's picture in recent apps. A release never allows them." checked={app.allowCapture} onchange={() => app.setAllowCapture(!app.allowCapture)} />

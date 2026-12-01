@@ -24,8 +24,17 @@
 
   // The details in two columns: a long or mono value takes a full row, short
   // ones sit in pairs, and one left without a partner takes the full row too,
-  // so the grid never shows an empty cell.
+  // so the grid never shows an empty cell. What the scope itself says (key id,
+  // label, type, drive, the values of a list) waits behind "Show details".
   type Cell = { dt: string; dd: string; mono?: boolean; wide?: boolean; truncate?: boolean };
+  function laid(out: Cell[]): Cell[] {
+    let run = 0;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i].wide) { if (run % 2) out[i - 1].wide = true; run = 0; } else run++;
+    }
+    if (run % 2) out[out.length - 1].wide = true;
+    return out;
+  }
   const cells = $derived.by(() => {
     if (!req) return [] as Cell[];
     const out: Cell[] = [];
@@ -33,20 +42,18 @@
     if (req.note) out.push({ dt: "Says it is for", dd: req.note, wide: true, truncate: true });
     // DEV-511: what the requester demands for Allow (ctx)
     if (req.uv) out.push({ dt: "Allow needs", dd: req.uv === "bio" ? "Your fingerprint or face, not the PIN" : "Your confirmation on this phone", wide: true });
-    out.push({ dt: "Module", dd: req.module_label || shortPid(req.pid) });
-    out.push({ dt: "Host", dd: req.host, mono: true });
-    for (const d of req.details) out.push({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono });
+    // one row for the module: its host, and the name only when it says something else
+    const label = req.module_label || shortPid(req.pid);
+    if (label !== req.host) out.push({ dt: "Module", dd: label, wide: true });
+    out.push({ dt: "Host", dd: req.host, mono: true, wide: true });
     if (req.issuer) {
       out.push({ dt: "Asked from", dd: `${req.issuer.city}, ${req.issuer.country}` });
       out.push({ dt: "Address", dd: req.issuer.ip, mono: true });
     }
-    let run = 0;
-    for (let i = 0; i < out.length; i++) {
-      if (out[i].wide) { if (run % 2) out[i - 1].wide = true; run = 0; } else run++;
-    }
-    if (run % 2) out[out.length - 1].wide = true;
-    return out;
+    return laid(out);
   });
+  const more = $derived(req ? laid(req.details.map((d) => ({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono }))) : []);
+  let showMore = $state(false);
 
   const periodLabel = $derived(PERIODS.find((p) => p.secs === period)?.label ?? "");
   const allowLabel = $derived(
@@ -59,8 +66,8 @@
   {#if req}
     <div class="screen-body">
       <div class="page-head">
-        <p class="eyebrow">Access request</p>
-        <h1>{req.host} wants to {req.phrase}.</h1>
+        <p class="eyebrow">Access request · scope verified</p>
+        <h1>Incoming access request.</h1>
         <div class="countdown" class:low={left <= 20}>
           <span class="bar"><i style="width:{pct}%"></i></span>
           <span>{left}s left</span>
@@ -68,12 +75,20 @@
       </div>
 
       <div class="card asking">
-        <div class="card-head"><span>scope</span><span class="v truncate">{req.scope}</span></div>
+        <div class="card-head"><span>scope</span><span class="v truncate">{req.title}</span></div>
         <dl class="status-grid laid">
           {#each cells as c}
             <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono} class:truncate={c.truncate}>{c.dd}</dd></div>
           {/each}
+          {#if showMore}
+            {#each more as c}
+              <div class:wide={c.wide}><dt>{c.dt}</dt><dd class:mono={c.mono}>{c.dd}</dd></div>
+            {/each}
+          {/if}
         </dl>
+        {#if more.length}
+          <div class="card-foot"><span>{more.length} {more.length === 1 ? "detail" : "details"} of the scope</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Hide" : "Show"}</button></div>
+        {/if}
       </div>
 
       {#if req.ask_period}
@@ -103,8 +118,8 @@
     <div class="screen-body">
       <div class="page-head">
         <p class="eyebrow muted">Access request</p>
-        <h1>This request was already answered.</h1>
-        <p>Another phone replied first, or the module stopped waiting.</p>
+        <h1>This request already has a response.</h1>
+        <p>Another phone responded first, or the module stopped waiting.</p>
       </div>
     </div>
     <div class="screen-actions"><button class="button plain" onclick={() => app.go({ name: "home" })}>Back</button></div>

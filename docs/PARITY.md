@@ -69,6 +69,8 @@ z cechą `hem`). Symulacja nie zastępuje testu na żywym HEM, ale trzyma ście�
 | Dashboard / lista urządzeń / szczegóły | ✅ | Now, Modules, moduł |
 | Parowanie z kamerą | ✅ | zoom, wklejenie kodu, sprawdzenie `hash` |
 | Parowanie na tym samym telefonie | ✅ 🧪 | **[v2]** link `encedo-auth://pair?qr=…` z Managera i „Paste code” (schowek czytany tylko po dotknięciu); także z blokadą aplikacji; S24 8 listopada |
+| Kod parowania (6 cyfr) | ✅ | **[v2]** SHA-256("encedo-pair-code" ‖ reply) na ekranie Paired, w szczegółach modułu i w Managerze, który pyta przed `ext/validate` (hem-sdk-js `pairingCode` / `onReply`); Cancel na telefonie wypisuje go od razu; na żywo 1 grudnia |
+| Kilka scope w jednym żądaniu (DEV-436) | ✅ | **[v2]** nagłówek „pierwszy + N more”, pod Show lista słowami z przełącznikiem na każdy; telefon odsyła podzbiór w kolejności żądania, nigdy więcej (SDK `onNarrowed` / `requireAll`); na żywo 1 grudnia (B1–B7) |
 | Żądanie z opcjami | ✅ | |
 | Wynik: granted / denied / błąd | ✅ | plus expired, cancelled, paired, unpaired |
 | Archiwum | ✅ | jako zakładka History: dziennik wszystkiego, co telefon zrobił |

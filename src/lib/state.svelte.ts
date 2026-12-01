@@ -48,7 +48,7 @@ export type Screen =
   | { name: "pair" }
   | { name: "pairConfirm"; preview: PairingPreview; raw: string }
   | { name: "request"; id: string }
-  | { name: "result"; outcome: Outcome; title: string; detail?: string; rows?: ResultRow[] }
+  | { name: "result"; outcome: Outcome; title: string; detail?: string; rows?: ResultRow[]; pid?: string; head?: string; body?: string }
   | { name: "history"; pid?: string }
   | { name: "settings" }
   | { name: "about" }
@@ -720,14 +720,14 @@ class AppState {
     if (!inTauri) {
       const pid = crypto.randomUUID();
       this.modules = [...this.modules, { pid, aid: "mock-key-not-a-real-aid", label, host: preview.hostname, user: preview.user, email: preview.email, paired_at: Math.floor(Date.now() / 1000), last_used: null }];
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid", "515646") };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid", "515646"), pid };
       return;
     }
     this.busy = true;
     try {
       const m = await api.pairConfirm(label, this.push.token);
       await this.reloadModules();
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid, m.pair_code) };
+      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid, m.pair_code), pid: m.pid };
     } catch (e) {
       this.fail(e, "Pairing failed.");
     } finally {
@@ -755,6 +755,29 @@ class AppState {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** The pairing code on the Manager was another: unpair at once (the broker
+   *  stops routing to this phone), or at least forget the module here when the
+   *  broker cannot be reached. */
+  async cancelPairing(pid: string) {
+    const m = this.module(pid);
+    const rows: ResultRow[] = m ? [{ label: "Module", value: m.label }] : [];
+    if (inTauri) {
+      this.busy = true;
+      try {
+        try { await api.unpair(pid); } catch { await api.forget(pid); rows.push({ label: "Broker", value: "not reached; the module is gone from this phone only" }); }
+        await this.reloadModules();
+      } catch (e) {
+        this.busy = false;
+        this.fail(e, "Could not remove the module.");
+        return;
+      }
+      this.busy = false;
+    } else {
+      this.modules = this.modules.filter((x) => x.pid !== pid);
+    }
+    this.screen = { name: "result", outcome: "unpaired", title: "Pairing cancelled", rows, head: "Pairing cancelled.", body: "This phone dropped its key for the module. Stop the pairing in the Manager too." };
   }
 
   /** Drop the module from this phone only. */

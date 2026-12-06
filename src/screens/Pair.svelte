@@ -109,7 +109,7 @@
     {:else if inTauri && status !== "scanning"}
       <button class="button" onclick={start}>Scan again</button>
     {:else if !inTauri}
-      <button class="button" onclick={() => app.scanned(JSON.stringify({ link: "https://api.encedo.com/notify/pairing/3f9a…", user: "chris", hostname: "hem-wh.encedo.local", email: "chris@encedo.com" }))}>Simulate a scan</button>
+      <button class="button" onclick={() => app.scanned(JSON.stringify({ link: "https://api.encedo.com/notify/pairing/3f9a…", user: "alex", hostname: "hem-wh.encedo.local", email: "alex@example.com" }))}>Simulate a scan</button>
     {/if}
   </div>
 </div>

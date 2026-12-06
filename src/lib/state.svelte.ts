@@ -704,7 +704,7 @@ class AppState {
 
   async scanned(raw: string) {
     if (!inTauri) {
-      this.screen = { name: "pairConfirm", preview: { link: raw, user: "chris", hostname: "hem-wh.encedo.local", email: "chris@encedo.com", issuer: { city: "Warsaw", country: "PL", ip: "203.0.113.7" }, already_paired: false }, raw };
+      this.screen = { name: "pairConfirm", preview: { link: raw, user: "alex", hostname: "hem-wh.encedo.local", email: "alex@example.com", issuer: { city: "Warsaw", country: "PL", ip: "203.0.113.7" }, already_paired: false }, raw };
       return;
     }
     this.busy = true;

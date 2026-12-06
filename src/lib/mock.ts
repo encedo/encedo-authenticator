@@ -7,8 +7,8 @@ const now = Math.floor(Date.now() / 1000);
 const day = 86400;
 
 export const modules: ModuleView[] = [
-  { pid: "3f9a7d1c4f2b4e8a9c610b5f2e7ac21e", aid: "W8iz6Wcb05LNq7PXDiAw7M1sgcaVpFppNFDbbJDD8SQ=", label: "Office PPA", host: "my.ence.do", user: "chris", email: "chris@encedo.com", paired_at: now - 87 * day, last_used: now - 3 * 3600, pair_code: "515646" },
-  { pid: "7b02f6c49a7e4d3c8e553f9d1a6c9d4f", aid: "wya5aqIoQ+TVSBL1UytcqGio9BTxUUMH6wk8lsUep0A=", label: "Lab bench EPA", host: "192.168.7.1", user: "chris", email: "chris@encedo.com", paired_at: now - 6 * day, last_used: now - day },
+  { pid: "3f9a7d1c4f2b4e8a9c610b5f2e7ac21e", aid: "W8iz6Wcb05LNq7PXDiAw7M1sgcaVpFppNFDbbJDD8SQ=", label: "Office PPA", host: "my.ence.do", user: "alex", email: "alex@example.com", paired_at: now - 87 * day, last_used: now - 3 * 3600, pair_code: "515646" },
+  { pid: "7b02f6c49a7e4d3c8e553f9d1a6c9d4f", aid: "wya5aqIoQ+TVSBL1UytcqGio9BTxUUMH6wk8lsUep0A=", label: "Lab bench EPA", host: "192.168.7.1", user: "alex", email: "alex@example.com", paired_at: now - 6 * day, last_used: now - day },
 ];
 
 let mockId = 0;
@@ -97,7 +97,7 @@ export function makeRequest(kind: DemoKind, mod: ModuleView): RequestView {
   return {
     id: `req-${seq}`, pid: mod.pid, module_label: mod.label, host: mod.host, scope: c.scope, exp: Math.floor(Date.now() / 1000) + 90,
     issuer: { city: "Warsaw", country: "PL", ip: "203.0.113.7" },
-    note: kind === "keymgmt:use" ? "Open Mercato sign-in" : null,
+    note: kind === "keymgmt:use" ? "Sign release 2.4.0" : null,
     kind: kind.split(":")[0], title: c.title, phrase: c.phrase, details: c.details, ask_period: true, ask_writable: !!c.ask_writable, writable_default: !!c.writable_default, known: true,
   };
 }

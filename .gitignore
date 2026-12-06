@@ -40,3 +40,8 @@ src-tauri/plugins/*/target/
 
 # Kotlin daemon scratch
 src-tauri/gen/android/buildSrc/.kotlin/
+
+# Store images come from store/shots/make.py
+store/android/metadata/*/images/
+store/ios/screenshots/
+store/preview.html

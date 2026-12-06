@@ -1,0 +1,121 @@
+{
+  "_comment": "One entry per store screenshot, in store order. demo = the ?demo= query (src/lib/demo.ts); theme = the app's theme (make.py --theme overrides it for the whole set); ios = an iPhone-only sub. Style: store/README.md (professional British English, sentence-case headlines without full stops, no slogans); every claim has to be true of the code.",
+  "shots": [
+    {
+      "id": "request",
+      "demo": "request-keymgmt:use",
+      "theme": "light",
+      "en-GB": {
+        "head": "Approve each request on your phone",
+        "sub": "Key use, drive unlocks and configuration changes on your Encedo HEM wait for your approval."
+      },
+      "pl-PL": {
+        "head": "Zatwierdzaj żądania na telefonie",
+        "sub": "Użycie klucza, odblokowanie dysku i zmiana konfiguracji Encedo HEM czekają na Twoją akceptację."
+      }
+    },
+    {
+      "id": "pairing",
+      "demo": "paired",
+      "theme": "light",
+      "en-GB": {
+        "head": "Pair with a QR code",
+        "sub": "Scan the code in Encedo Manager and confirm the six-digit number shown on both screens."
+      },
+      "pl-PL": {
+        "head": "Parowanie kodem QR",
+        "sub": "Zeskanuj kod w Encedo Manager i potwierdź sześciocyfrowy numer widoczny na obu ekranach."
+      }
+    },
+    {
+      "id": "narrow",
+      "demo": "request-multi&open&off=2&at=.scope-list",
+      "theme": "light",
+      "en-GB": {
+        "head": "Approve part of a request",
+        "sub": "Switch off any scope you do not wish to grant."
+      },
+      "pl-PL": {
+        "head": "Zatwierdzaj część żądania",
+        "sub": "Wyłącz każdy zakres, którego nie chcesz przyznać."
+      }
+    },
+    {
+      "id": "period",
+      "demo": "request-storage:disk&at=230",
+      "theme": "light",
+      "en-GB": {
+        "head": "Set how long access lasts",
+        "sub": "Between 15 minutes and 12 hours. After that, a new request is needed."
+      },
+      "pl-PL": {
+        "head": "Określ czas dostępu",
+        "sub": "Od 15 minut do 12 godzin. Potem potrzebne jest nowe żądanie."
+      }
+    },
+    {
+      "id": "key",
+      "demo": "lock",
+      "theme": "light",
+      "en-GB": {
+        "head": "Keys held on the device",
+        "sub": "Encrypted under the phone's secure element. Opening the app requires your fingerprint.",
+        "ios": "Encrypted with a key held in this iPhone's Keychain. Opening the app requires Face ID."
+      },
+      "pl-PL": {
+        "head": "Klucze przechowywane w urządzeniu",
+        "sub": "Zaszyfrowane kluczem z bezpiecznego elementu telefonu. Aplikację otwiera Twój odcisk palca.",
+        "ios": "Zaszyfrowane kluczem z Pęku kluczy tego iPhone’a. Aplikację otwiera Face ID."
+      }
+    },
+    {
+      "id": "now",
+      "demo": "home-pending",
+      "theme": "light",
+      "en-GB": {
+        "head": "Every paired module in one view",
+        "sub": "Pending requests are listed in the order they arrived."
+      },
+      "pl-PL": {
+        "head": "Wszystkie moduły w jednym widoku",
+        "sub": "Oczekujące żądania są wyświetlane w kolejności nadejścia."
+      }
+    },
+    {
+      "id": "history",
+      "demo": "history",
+      "theme": "light",
+      "en-GB": {
+        "head": "A tamper-evident record",
+        "sub": "Ninety days of responses and pairings, each entry sealed to the one before."
+      },
+      "pl-PL": {
+        "head": "Historia odporna na manipulację",
+        "sub": "90 dni odpowiedzi i parowań, każdy wpis powiązany z poprzednim."
+      }
+    },
+    {
+      "id": "deny",
+      "demo": "denied",
+      "theme": "light",
+      "en-GB": {
+        "head": "Decline anything unexpected",
+        "sub": "A declined request leaves the module unchanged."
+      },
+      "pl-PL": {
+        "head": "Odrzucaj nieoczekiwane żądania",
+        "sub": "Odrzucone żądanie niczego w module nie zmienia."
+      }
+    }
+  ],
+  "feature": {
+    "en-GB": {
+      "head": "Approve access to your Encedo HEM from your phone",
+      "sub": "Requires an Encedo HEM and Encedo Manager."
+    },
+    "pl-PL": {
+      "head": "Zatwierdzaj dostęp do Encedo HEM na telefonie",
+      "sub": "Wymaga Encedo HEM i Encedo Manager."
+    }
+  }
+}

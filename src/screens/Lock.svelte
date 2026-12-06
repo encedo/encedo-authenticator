@@ -8,6 +8,8 @@
   // DEV-512: no screen lock on the phone: the app lock went off, and the person acknowledges it here.
   const noLock = $derived(["biometryNotEnrolled", "noDeviceCredential", "passcodeNotSet"].includes(app.lockError?.code ?? ""));
   onMount(() => {
+    // The browser demo of this screen stays on it, for screenshots.
+    if (new URLSearchParams(location.search).get("demo") === "lock") return;
     // Give the activity a moment to be in front before the system prompt.
     const t = setTimeout(() => void app.unlock(), 250);
     return () => clearTimeout(t);

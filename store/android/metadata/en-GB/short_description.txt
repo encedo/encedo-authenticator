@@ -1,0 +1,1 @@
+Approve or decline access requests to your Encedo HEM. Keys stay on the device.

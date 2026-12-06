@@ -1,0 +1,30 @@
+Encedo HEM Authenticator lets you approve requests made to your Encedo HEM from your phone. When an application asks the module to use a key, unlock a drive or change its configuration, the request is sent to your phone, and nothing proceeds until you respond.
+
+CLEAR REQUESTS
+Each request shows the module, the host and where the request came from, and describes the scope in plain language. Any note from the requester is shown and marked as unverified.
+
+PARTIAL AND TIME-LIMITED APPROVAL
+Grant access for 15 minutes, 1 hour, 4 hours or 12 hours. Where a request covers several scopes, switch off those you do not wish to grant. Drives can be opened read-only.
+
+PAIRING
+Scan the QR code shown in Encedo Manager, then check that the six-digit code matches on both screens. If Encedo Manager is open on the phone itself, a pairing link can be used instead of the camera.
+
+KEYS HELD ON THE DEVICE
+Each paired module has its own private key. It is stored encrypted under a key held in the phone's secure element (StrongBox where available) and is never exported. The app is locked with your fingerprint, face or screen lock, and can ask again before each approval.
+
+TAMPER-EVIDENT HISTORY
+The app keeps 90 days of activity, encrypted on the phone. Each response and pairing is sealed to the entry before it, so any alteration shows.
+
+PRIVACY
+No account is needed. There are no advertisements and no analytics. The app sends only your signed response, a push token used to notify the phone, and the phone's name at pairing.
+
+REQUIREMENTS
+• An Encedo HEM and Encedo Manager.
+• A network connection to send responses.
+• Keys are not backed up. If you replace your phone, pair the new one in Encedo Manager and remove the old one there.
+• The app is in English.
+
+UPGRADING FROM ENCEDO MOBILE AUTHENTICATOR 1.x
+This is a separate app. Install it, pair your modules again, and uninstall the previous version once everything is working.
+
+Encedo HEM Authenticator is published by RKV sp. z o.o., owner of the Encedo brand.

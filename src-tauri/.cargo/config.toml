@@ -1,0 +1,9 @@
+# Google Play refuses 64-bit native code that is not built for 16 KB pages.
+# NDK r28 links that way by default; this says so again for the Rust library,
+# in case an older NDK is ever picked up (encedo-chat was bitten by exactly that:
+# CI took a preinstalled NDK 27). CI checks the result in the AAB either way.
+[target.aarch64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]
+
+[target.x86_64-linux-android]
+rustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]

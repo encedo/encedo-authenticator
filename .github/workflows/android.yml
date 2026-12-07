@@ -150,8 +150,14 @@ jobs:
           packages: ${{ env.SDK_PACKAGES }}
           accept-android-sdk-licenses: true
 
+      # The NDK named in SDK_PACKAGES, not the first in the directory: the runner
+      # image has its own NDK 27, which sorts first and links for 4 KB pages
+      # (encedo-chat shipped a bundle Play refused that way).
       - name: Point Tauri at the NDK
-        run: echo "NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | head -1)" >> "$GITHUB_ENV"
+        run: |
+          NDK=$(grep -o 'ndk;[0-9.]*' <<<"$SDK_PACKAGES" | cut -d';' -f2)
+          test -d "$ANDROID_HOME/ndk/$NDK" || { echo "::error::NDK $NDK is not installed"; exit 1; }
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
 
       - uses: gradle/actions/setup-gradle@v6
 
@@ -311,8 +317,14 @@ jobs:
           packages: ${{ env.SDK_PACKAGES }}
           accept-android-sdk-licenses: true
 
+      # The NDK named in SDK_PACKAGES, not the first in the directory: the runner
+      # image has its own NDK 27, which sorts first and links for 4 KB pages
+      # (encedo-chat shipped a bundle Play refused that way).
       - name: Point Tauri at the NDK
-        run: echo "NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | head -1)" >> "$GITHUB_ENV"
+        run: |
+          NDK=$(grep -o 'ndk;[0-9.]*' <<<"$SDK_PACKAGES" | cut -d';' -f2)
+          test -d "$ANDROID_HOME/ndk/$NDK" || { echo "::error::NDK $NDK is not installed"; exit 1; }
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
 
       - uses: gradle/actions/setup-gradle@v6
 
@@ -425,3 +437,41 @@ jobs:
       - name: Remove signing material
         if: always()
         run: rm -f src-tauri/gen/android/keystore.properties "$RUNNER_TEMP/upload.jks"
+
+  # A release tag puts the signed AAB on Play's INTERNAL testing track, as
+  # encedo-chat does (scripts/play-upload.mjs). A person promotes it to
+  # production in Play Console; the service account may release to testing
+  # tracks only. Secrets of the `release` environment (a required reviewer):
+  # PLAY_SERVICE_ACCOUNT_JSON. The AAB is signed in the play job with the
+  # upload key (UPLOAD_KEYSTORE_*); an unsigned one is refused here.
+  # The first upload of a new app is by hand: the API refuses an app with no
+  # release, and that upload fixes the package name and the upload key.
+  play-internal:
+    name: AAB to Google Play (internal testing)
+    needs: play
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: android-aab-*-${{ github.run_number }}-${{ github.sha }}
+          path: aab
+          merge-multiple: true
+      - name: Upload it to the internal track
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          AAB=$(find aab -name '*.aab' | head -1)
+          test -n "$AAB" || { echo "::error::the play job left no .aab"; exit 1; }
+          # Play takes only a bundle signed with the registered upload key
+          jarsigner -verify "$AAB" >/dev/null 2>&1 || { echo "::error::the AAB is not signed: set UPLOAD_KEYSTORE_* for the play job"; exit 1; }
+          node scripts/play-upload.mjs --aab "$AAB" --name "${GITHUB_REF_NAME#v}" \
+            --notes "Encedo HEM Authenticator ${GITHUB_REF_NAME#v}"

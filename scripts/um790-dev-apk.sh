@@ -4,6 +4,10 @@
 #   scripts/um790-dev-apk.sh [targets...]   (default: aarch64 x86_64)
 set -euo pipefail
 source ~/.android-env.sh
+# NDK 28, not the machine's default (27, kept for encedo-chat): from r28 the NDK links
+# for 16 KB pages, which Google Play requires of 64-bit native code. Same as CI.
+export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+[ -d "$NDK_HOME" ] || { echo "missing $NDK_HOME: sdkmanager --install 'ndk;28.2.13676358'"; exit 1; }
 SRC=~/develop/encedo/encedo-authenticator
 DEV=~/develop/encedo/encedo-authenticator-dev
 TARGETS=("${@:-aarch64 x86_64}")

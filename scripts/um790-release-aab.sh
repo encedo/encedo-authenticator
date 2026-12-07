@@ -8,6 +8,10 @@
 # Do not install this over v1 on a phone that must keep v1: same package name.
 set -euo pipefail
 source ~/.android-env.sh
+# NDK 28, not the machine's default (27, kept for encedo-chat): from r28 the NDK links
+# for 16 KB pages, which Google Play requires of 64-bit native code. Same as CI.
+export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+[ -d "$NDK_HOME" ] || { echo "missing $NDK_HOME: sdkmanager --install 'ndk;28.2.13676358'"; exit 1; }
 cd ~/develop/encedo/encedo-authenticator
 SECRETS=~/secrets/encedo-authenticator
 [ -f "$SECRETS/keystore.properties" ] || { echo "missing $SECRETS/keystore.properties"; exit 1; }

@@ -64,7 +64,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   TAURI_CLI_VERSION: 2.11.4
-  SDK_PACKAGES: platforms;android-36 build-tools;35.0.0 ndk;27.0.12077973
+  # NDK 28: from r28 its clang links for 16 KB pages by default, which Google Play
+  # requires of 64-bit native code (NDK 27 linked the Rust library at 4 KB).
+  SDK_PACKAGES: platforms;android-36 build-tools;35.0.0 ndk;28.2.13676358
 
 jobs:
   test:
@@ -379,6 +381,24 @@ jobs:
       - name: What was produced
         if: always()
         run: find src-tauri/gen/android -name '*.aab' | sort
+
+      # Google Play refuses a bundle whose 64-bit native libraries are not built
+      # for 16 KB pages: every LOAD segment aligned to at least 0x4000.
+      - name: Native libraries are 16 KB aligned
+        run: |
+          set -euo pipefail
+          AAB=$(find src-tauri/gen/android -name '*.aab' | head -1)
+          test -n "$AAB" || { echo "::error::no .aab to check"; exit 1; }
+          D=$(mktemp -d); unzip -q "$AAB" -d "$D"
+          bad=0; n=0
+          for so in $(find "$D" -path '*/lib/arm64-v8a/*.so' -o -path '*/lib/x86_64/*.so'); do
+            n=$((n+1))
+            for a in $(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }'); do
+              if [ $((a)) -lt 16384 ]; then echo "::error::${so#$D/}: LOAD aligned to $a, not 16 KB"; bad=1; fi
+            done
+          done
+          test "$n" -gt 0 || { echo "::error::no 64-bit native library in $AAB"; exit 1; }
+          echo "$n native libraries checked, all 16 KB aligned"; exit $bad
 
       - name: Collect
         run: |

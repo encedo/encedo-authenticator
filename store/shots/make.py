@@ -37,18 +37,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.dirname(HERE)
 ROOT = os.path.dirname(STORE)
 
-# Canvas in CSS px x scale = store pixels. view = the app's viewport inside the frame.
+# Canvas in CSS px x scale = store pixels. Text sits top left; the phone (outer
+# width `phone`, from `top`) runs off the bottom edge so the app keeps its shape.
 TARGETS = {
-    "android": dict(w=360, h=640, k=3, pad=22, cap=128, frame=316, head=29, sub=14, eyebrow=9),
-    "ios": dict(w=440, h=956, k=3, pad=30, cap=180, frame=388, head=37, sub=17, eyebrow=10.5),
+    "android": dict(w=360, h=640, k=3, pad=30, text=34, eyebrow=9.5, head=27, sub=12.5, top=200, phone=276, bezel=5, bar=30),
+    "ios": dict(w=440, h=956, k=3, pad=36, text=46, eyebrow=11, head=33, sub=15, top=272, phone=338, bezel=6, bar=40),
 }
 APP_WIDTH, APP_HEIGHT = 390, 844  # the app is laid out for this, as on a common phone
 
-BAND, BAND_INK, BAND_SOFT, BAND_RULE = "#0E5544", "#F2F8F5", "#AFD2C5", "#2E7A64"
-BAND_DARK = "#0D2721"
+# The page is always dark (Encedo greens); the app inside keeps its own theme, light by default.
+PAGE, PAGE_GLOW, INK, SOFT, ACCENT, EDGE = "#060A09", "#0E5544", "#F2F8F5", "#93ADA5", "#47C6A3", "#24413A"
+GROUND = {"light": ("#F1F4F3", "#0F1414"), "dark": ("#0A0E0E", "#E8F0ED")}  # the app's --ground and --ink
 SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif'
 MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
-SERIF = 'Georgia, "Iowan Old Style", "Palatino Linotype", ui-serif, serif'
+CLOCK = "10:08"
 
 
 def chromium(page: str, out: str, w: int, h: int, k: float) -> None:
@@ -80,61 +82,82 @@ def app_shot(url: str, out: str, view_h: int, dsf: float) -> str:
     return out
 
 
-def view_height(t: dict) -> int:
-    # A real phone's viewport. The frame runs off the bottom of the canvas, so the
-    # app keeps its proportions and the shot shows its upper part.
-    return APP_HEIGHT
+def screen_width(t: dict) -> float:
+    return t["phone"] - 2 * t["bezel"]
 
 
 def nobreak(text: str) -> str:
-    """Keep hyphenated words (tamper-evident, six-digit) on one line."""
-    return html.escape(text).replace("-", "\u2011")
+    """Keep hyphenated words (tamper-evident, six-digit) and the product name on one line."""
+    return html.escape(text).replace("-", "\u2011").replace("Encedo HEM", "Encedo\u00a0HEM")
 
 
-def shot_page(t: dict, img: str, theme: str, cap: dict) -> str:
-    scale = t["frame"] / APP_WIDTH
-    top = t["pad"] + t["cap"]
-    view_h = view_height(t)
-    ground = "#0A0E0E" if theme == "dark" else "#F1F4F3"
-    band = BAND_DARK if theme == "dark" else BAND  # the app's own band colour in that theme
+def phone(width: float, bezel: float, bar: float, img: str, theme: str, lift: float = 0) -> str:
+    """A plain handset: dark bezel with a hairline edge, a status bar in the app's
+    own ground colour, then the app. Height is left to the caller (it bleeds off)."""
+    ground, ink = GROUND[theme]
+    r = width * .14
+    icons = f"""<svg viewBox="0 0 54 12" height="{bar * .34}" fill="{ink}"><rect x="0" y="8" width="3" height="4" rx=".6"/><rect x="4.5" y="6" width="3" height="6" rx=".6"/><rect x="9" y="3.5" width="3" height="8.5" rx=".6"/><rect x="13.5" y="1" width="3" height="11" rx=".6"/>
+<path d="M27 11.6l-2.4-2.6a3.4 3.4 0 014.8 0zM22.6 6.9a6.3 6.3 0 018.8 0l-1.3 1.4a4.4 4.4 0 00-6.2 0zM20.5 4.6a9.3 9.3 0 0113 0l-1.3 1.4a7.4 7.4 0 00-10.4 0z"/>
+<rect x="37.5" y="1.5" width="14" height="9" rx="2.2" fill="none" stroke="{ink}" stroke-width="1.1" opacity=".45"/><rect x="39" y="3" width="10" height="6" rx="1.2"/><rect x="52.4" y="4.3" width="1.4" height="3.4" rx=".6" opacity=".45"/></svg>"""
+    return f"""<div class="phone" style="width:{width}px;padding:{bezel}px;border-radius:{r}px">
+<div class="screen" style="border-radius:{r - bezel}px;background:{ground}">
+<div class="bar" style="height:{bar}px;padding:0 {bar * .75}px;color:{ink};font-size:{bar * .4}px">{CLOCK}{icons}</div>
+<div class="view"><img src="file://{html.escape(img)}" alt="" style="margin-top:{-lift * (width - 2 * bezel) / APP_WIDTH}px"></div></div></div>"""
+
+
+PHONE_CSS = f"""
+.phone {{ position: absolute; height: 2000px; background: #0B1211; box-shadow: 0 0 0 1px {EDGE}, inset 0 0 0 1px #000, 0 30px 80px -10px rgba(0, 0, 0, .7); }}
+.screen {{ height: 100%; overflow: hidden; display: flex; flex-direction: column; }}
+.view {{ flex: 1; overflow: hidden; }}
+.bar {{ flex: none; display: flex; align-items: center; justify-content: space-between; font-family: {SANS}; font-weight: 600; letter-spacing: .01em; }}
+.screen img {{ display: block; width: 100%; }}
+"""
+
+
+def page_ground(w: float, h: float, cx: float, cy: float) -> str:
+    # One soft green light behind the text, one behind the phone; no shapes.
+    return (f"radial-gradient({w * 1.1}px {h * .45}px at {w * .2}px 0, {PAGE_GLOW}66, transparent 70%),"
+            f"radial-gradient({w * .7}px {w * .7}px at {cx}px {cy}px, {PAGE_GLOW}38, transparent 70%), {PAGE}")
+
+
+def shot_page(t: dict, img: str, theme: str, cap: dict, lift: float = 0) -> str:
+    left = (t["w"] - t["phone"]) / 2
+    eyebrow = f'<span class="eyebrow">{html.escape(cap["eyebrow"])}</span>' if cap.get("eyebrow") else ""
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 * {{ box-sizing: border-box; margin: 0; }}
-html, body {{ width: {t['w']}px; height: {t['h']}px; overflow: hidden; background: {band}; }}
-.cap {{ position: absolute; left: {t['pad']}px; right: {t['pad']}px; top: {t['pad']}px; height: {t['cap']}px;
-  display: flex; flex-direction: column; justify-content: center; gap: {t['head'] * .38}px; }}
-.eyebrow {{ font: {t['eyebrow']}px/1 {MONO}; letter-spacing: .17em; text-transform: uppercase; color: {BAND_SOFT}; }}
-h1 {{ font: 620 {t['head']}px/1.14 {SANS}; letter-spacing: -.022em; color: {BAND_INK}; text-wrap: balance; }}
-p {{ font: {t['sub']}px/1.45 {SERIF}; color: {BAND_SOFT}; text-wrap: pretty; }}
-.frame {{ position: absolute; top: {top}px; left: {(t['w'] - t['frame']) / 2}px; width: {t['frame']}px;
-  height: {view_h * scale}px; border-radius: {t['frame'] * .06}px; overflow: hidden; background: {ground};
-  box-shadow: 0 0 0 1px {BAND_RULE}, 0 24px 48px -20px rgba(0, 0, 0, .55); }}
-img {{ display: block; width: 100%; }}
+html, body {{ width: {t['w']}px; height: {t['h']}px; overflow: hidden; background: {page_ground(t['w'], t['h'], t['w'] / 2, t['top'] + t['w'] * .3)}; }}
+.cap {{ position: absolute; left: {t['pad']}px; right: {t['pad']}px; top: {t['text']}px; display: flex; flex-direction: column; }}
+.eyebrow {{ font: 500 {t['eyebrow']}px/1 {MONO}; letter-spacing: .28em; text-transform: uppercase; color: {ACCENT}; margin-bottom: {t['head'] * .5}px; }}
+h1 {{ font: 700 {t['head']}px/1.08 {SANS}; letter-spacing: -.025em; color: {INK}; text-wrap: balance; }}
+p {{ font: 400 {t['sub']}px/1.42 {SANS}; color: {SOFT}; margin-top: {t['head'] * .42}px; text-wrap: pretty; max-width: 30em; }}
+{PHONE_CSS}
 </style></head><body>
-<div class="cap">{f'<span class="eyebrow">{html.escape(cap["eyebrow"])}</span>' if cap.get("eyebrow") else ""}<h1>{nobreak(cap['head'])}</h1><p>{nobreak(cap['sub'])}</p></div>
-<div class="frame"><img src="file://{html.escape(img)}" alt=""></div>
+<div class="cap">{eyebrow}<h1>{nobreak(cap['head'])}</h1><p>{nobreak(cap['sub'])}</p></div>
+<div style="position:absolute;left:{left}px;top:{t['top']}px">{phone(t['phone'], t['bezel'], t['bar'], img, theme, lift)}</div>
 </body></html>"""
 
 
+FEATURE_PHONE = dict(phone=176, bezel=4, bar=18, top=30)
+
+
 def feature_page(img: str, cap: dict, icon: str, theme: str) -> str:
-    band = BAND_DARK if theme == "dark" else BAND
-    ground = "#0A0E0E" if theme == "dark" else "#F1F4F3"
+    f = FEATURE_PHONE
+    left = 512 - 40 - f["phone"]
     # 512 x 250 CSS at 2x. Play may crop the edges and lays its own button over the
-    # middle in some places, so the words sit left and the screen right.
+    # middle in some places, so the words sit left and the phone right.
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 * {{ box-sizing: border-box; margin: 0; }}
-html, body {{ width: 512px; height: 250px; overflow: hidden; background: {band}; }}
-.words {{ position: absolute; left: 30px; top: 0; bottom: 0; width: 280px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }}
-.brand {{ display: flex; align-items: center; gap: 9px; font: 8.5px/1 {MONO}; letter-spacing: .17em; text-transform: uppercase; color: {BAND_SOFT}; }}
-.brand img {{ width: 26px; height: 26px; border-radius: 6px; box-shadow: 0 0 0 1px {BAND_RULE}; }}
-h1 {{ font: 620 25px/1.12 {SANS}; letter-spacing: -.022em; color: {BAND_INK}; text-wrap: balance; }}
-p {{ font: 12.5px/1.4 {SERIF}; color: {BAND_SOFT}; }}
-.frame {{ position: absolute; right: 30px; top: 26px; width: 168px; height: 260px; border-radius: 12px 12px 0 0; overflow: hidden;
-  background: {ground}; box-shadow: 0 0 0 1px {BAND_RULE}, 0 20px 40px -18px rgba(0, 0, 0, .6); }}
-.frame img {{ display: block; width: 100%; }}
+html, body {{ width: 512px; height: 250px; overflow: hidden; background: {page_ground(512, 250, left + f['phone'] / 2, 150)}; }}
+.words {{ position: absolute; left: 40px; top: 0; bottom: 0; width: 250px; display: flex; flex-direction: column; justify-content: center; }}
+.brand {{ display: flex; align-items: center; gap: 9px; font: 600 12px/1.2 {SANS}; color: {ACCENT}; margin-bottom: 14px; }}
+.brand img {{ width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 0 0 1px {EDGE}; }}
+h1 {{ font: 700 24px/1.08 {SANS}; letter-spacing: -.025em; color: {INK}; text-wrap: balance; }}
+p {{ font: 400 11px/1.45 {SANS}; color: {SOFT}; margin-top: 10px; }}
+{PHONE_CSS}
 </style></head><body>
 <div class="words"><span class="brand"><img src="file://{icon}" alt="">Encedo HEM Authenticator</span>
-<h1>{html.escape(cap['head'])}</h1><p>{html.escape(cap['sub'])}</p></div>
-<div class="frame"><img src="file://{html.escape(img)}" alt=""></div>
+<h1>{nobreak(cap['head'])}</h1><p>{nobreak(cap['sub'])}</p></div>
+<div style="position:absolute;left:{left}px;top:{f['top']}px">{phone(f['phone'], f['bezel'], f['bar'], img, theme)}</div>
 </body></html>"""
 
 
@@ -218,7 +241,8 @@ def main() -> None:
                 if what == "feature":
                     images = os.path.join(STORE, "android", "metadata", lang, "images")
                     page = os.path.join(tmp, "feature.html")
-                    img = app_shot(app_url(a.base, "request-keymgmt:use", a.theme or "light"), os.path.join(tmp, "feature-app.png"), round(260 * APP_WIDTH / 168), 2 * 168 / APP_WIDTH)
+                    fw = FEATURE_PHONE["phone"] - 2 * FEATURE_PHONE["bezel"]
+                    img = app_shot(app_url(a.base, "request-keymgmt:use", a.theme or "light"), os.path.join(tmp, "feature-app.png"), round(250 * APP_WIDTH / fw), 2 * fw / APP_WIDTH)
                     open(page, "w", encoding="utf-8").write(feature_page(img, data["feature"][lang], icon, a.theme or "light"))
                     png = os.path.join(tmp, "feature.png")
                     chromium(page, png, 512, 250, 2)
@@ -234,8 +258,8 @@ def main() -> None:
                     cap = dict(s[lang])
                     cap["sub"] = cap.get(what, cap["sub"])
                     page = os.path.join(tmp, f"{what}-{n}.html")
-                    img = app_shot(app_url(a.base, s["demo"], a.theme or s["theme"]), os.path.join(tmp, f"{what}-{n}-app.png"), view_height(t), t["k"] * t["frame"] / APP_WIDTH)
-                    open(page, "w", encoding="utf-8").write(shot_page(t, img, a.theme or s["theme"], cap))
+                    img = app_shot(app_url(a.base, s["demo"], a.theme or s["theme"]), os.path.join(tmp, f"{what}-{n}-app.png"), APP_HEIGHT, t["k"] * screen_width(t) / APP_WIDTH)
+                    open(page, "w", encoding="utf-8").write(shot_page(t, img, a.theme or s["theme"], cap, s.get("lift", 0)))
                     png = os.path.join(tmp, f"{what}-{n}.png")
                     chromium(page, png, t["w"], t["h"], t["k"])
                     save(png, os.path.join(out, f"{n}_{s['id']}.png"), (t["w"] * t["k"], t["h"] * t["k"]))

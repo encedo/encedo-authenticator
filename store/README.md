@@ -31,7 +31,11 @@ Proton), ale tekst ma brzmieć profesjonalnie, po brytyjsku, a nie jak typowy te
   zaszyfrowany kluczem ze StrongBox. Na iOS piszemy o Pęku kluczy, nie o Secure Enclave.
 - Sprzęt nazywamy „Encedo HEM”, potem „the module”.
 
-Motyw: wszystkie zrzuty w jednym motywie (`make.py --theme light|dark`).
+Wygląd (7 grudnia 2026): tło zawsze ciemne, zielone Encedo z miękką poświatą; nad telefonem eyebrow
+monospace, duży pogrubiony nagłówek i jedno zdanie. Telefon z ramką i paskiem stanu wychodzi poza dolną
+krawędź. Aplikacja w środku w motywie jasnym, dla kontrastu z tłem; cały zestaw można przełączyć
+(`make.py --theme light|dark`). Ekrany z treścią wyśrodkowaną w pionie mają w `captions.json` pole
+`lift`, które podnosi obraz aplikacji pod pasek stanu.
 
 ## Zrzuty i grafiki
 

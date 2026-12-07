@@ -4,7 +4,7 @@
 # Needs, outside the repo, on um790:
 #   ~/secrets/encedo-authenticator/keystore.jks
 #   ~/secrets/encedo-authenticator/keystore.properties  (storeFile=..., storePassword=..., keyAlias=encedoauth, keyPassword=...)
-#   ~/develop/encedo/encedo-authenticator/src-tauri/gen/android/app/src/main/res/values/firebase.xml (scripts/firebase-res.py)
+#   ~/secrets/encedo-authenticator/google-services.json  (Firebase project encedo-hem-authenticator)
 # Do not install this over v1 on a phone that must keep v1: same package name.
 set -euo pipefail
 source ~/.android-env.sh
@@ -15,7 +15,8 @@ export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 cd ~/develop/encedo/encedo-authenticator
 SECRETS=~/secrets/encedo-authenticator
 [ -f "$SECRETS/keystore.properties" ] || { echo "missing $SECRETS/keystore.properties"; exit 1; }
-[ -f src-tauri/gen/android/app/src/main/res/values/firebase.xml ] || { echo "missing firebase.xml: run scripts/firebase-res.py"; exit 1; }
+# Firebase: the .v2 app (the applicationId in build.gradle.kts), made fresh from the secrets
+python3 scripts/firebase-res.py "$SECRETS/google-services.json"
 cp "$SECRETS/keystore.properties" src-tauri/gen/android/keystore.properties
 trap 'rm -f src-tauri/gen/android/keystore.properties' EXIT
 cargo tauri android build --aab --target aarch64 --target armv7 "$@"

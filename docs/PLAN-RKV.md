@@ -19,8 +19,8 @@ bo każda osobno cofa pracę w kolejnych fazach.
 | A2 | Nazwa pakietu | **zdecydowane: `com.encedo.mobile.auth.android.v2`**, na iOS `com.encedo.mobile.auth.ios.v2` | obie wersje mogą stać na jednym telefonie; na Androidzie wystarczyła zmiana `applicationId` (przestrzeń nazw Kotlina zostaje, więc nic nie trzeba regenerować), na iOS `project.yml` i projekt Xcode |
 | A3 | Nazwa produktu | **zdecydowane 13 września 2026: „Encedo HEM Authenticator”** | w aplikacji, w `tauri.conf.json`, w `strings.xml`, w `Info.ios.plist` i w notce licencyjnej; wydawcą jest RKV, nazwa produktu została przy Encedo HEM |
 | A4 | Konto Apple Developer | **jest (listopad 2026)**; iOS rusza po dopracowaniu Androida | 99 USD/rok; organizacja wygląda poważniej w App Store i pozwala na więcej ról |
-| A5 | Projekt Firebase | nowy projekt na koncie RKV, **jeden FCM na Androida i iOS**; czeka na aktywację konta Google (stan 30 listopada 2026) | nowe `google-services.json`, nowe konto serwisowe w backendzie, nowy `GoogleService-Info.plist` dla iOS |
-| A6 | Los starego projektu Firebase | trzymać N miesięcy czy zamknąć | telefony z v1 dostają push tylko dopóki stary projekt żyje i backend umie wysyłać z obu kont |
+| A5 | Projekt Firebase | **zrobione 7 grudnia 2026: `encedo-hem-authenticator`** (nadawca 871925753758) na koncie RKV, **jeden FCM na Androida i iOS**: aplikacje `…android.v2`, `…android.dev`, `…ios.v2`; konto serwisowe w `/etc/encedo/` na api.encedo.com | nowe `google-services.json`, nowe konto serwisowe w backendzie, nowy `GoogleService-Info.plist` dla iOS |
+| A6 | Los starego projektu Firebase | **zdecydowane 7 grudnia 2026: v1 porzucona**, backend wysyła tylko z nowego projektu | telefony z v1 dostają push tylko dopóki stary projekt żyje i backend umie wysyłać z obu kont |
 | A7 | Polityka prywatności i regulamin | adres na rkv.pl | oba sklepy wymagają publicznego adresu przed publikacją |
 
 Bez A1–A3 nie ma sensu robić buildów produkcyjnych; bez A4 nie ma iOS.

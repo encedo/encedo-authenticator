@@ -4,10 +4,13 @@ Drop-in sender for FCM HTTP v1 on PHP 7.3 (ext-openssl, ext-curl, ext-json), no
 Composer. Replaces the POST to `https://fcm.googleapis.com/fcm/send` that
 Google switched off on 20 June 2024.
 
-1. In the Firebase console (project `encedo-mobile-authenticator`) → Project
+1. In the Firebase console (project `encedo-hem-authenticator`, since 7 December
+   2026; v1's `encedo-mobile-authenticator` is no longer served) → Project
    settings → Service accounts → Generate new private key. Put the JSON outside
-   the web root, e.g. `/etc/encedo/firebase-service-account.json`, mode 0600,
-   owned by the PHP user.
+   the web root: api.encedo.com reads `/etc/encedo/firebase-service-account.json`
+   (root:www-data, 0640), set in `$FCM_V2_SERVICE_ACCOUNT` in
+   `/var/www/api/v0/src/middleware.php`. After a change of account, delete the
+   cached token (`/tmp/encedo-fcm-v2-token.json`): it belongs to the old one.
 2. Pick a writable cache path for the access token, e.g.
    `/var/cache/encedo/fcm-token.json` (created on first use).
 3. `send_fcm.php` is the old `send_fcm($devid, $data, $silent)` rewritten over this

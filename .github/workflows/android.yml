@@ -29,7 +29,8 @@
 #             Signing re-signs with the key it holds either way.
 #
 # Push needs GOOGLE_SERVICES_JSON (the raw google-services.json of the Firebase
-# project; the same file um790's firebase.xml is made from). Without it the
+# project encedo-hem-authenticator, with the .v2 and .dev apps; the same file
+# as um790's ~/secrets/encedo-authenticator/google-services.json). Without it the
 # app builds and the job says so, but cannot register for push.
 #
 # versionCode: the Play build takes it from tauri.conf.json (2.0.0 -> 2000000)
@@ -182,7 +183,8 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           printf '%s' "$GOOGLE_SERVICES_JSON" > "$RUNNER_TEMP/google-services.json"
-          python3 scripts/firebase-res.py "$RUNNER_TEMP/google-services.json"
+          # the sideload build is the .dev app, which has its own entry in the Firebase project
+          python3 scripts/firebase-res.py "$RUNNER_TEMP/google-services.json" --package com.encedo.mobile.auth.android.dev
 
       # Mirrors scripts/um790-dev-apk.sh: the identifier stays the production one
       # (Tauri finds the Kotlin sources by it); the .dev applicationId and the

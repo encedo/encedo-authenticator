@@ -78,7 +78,7 @@ function fcm_v2_access_token($force = false) {
 /** Same signature, Redis keys and return shape as the old send_fcm(); transport is FCM v1. */
 function send_fcm_v2($devid, $data, $silent = false) {
     try { $sa = fcm_v2_service_account(); } catch (RuntimeException $ex) { $sa = []; }
-    $project = isset($sa['project_id']) ? $sa['project_id'] : 'encedo-mobile-authenticator';
+    $project = isset($sa['project_id']) ? $sa['project_id'] : 'encedo-hem-authenticator';
 
     $msg = [
         'token' => $devid,

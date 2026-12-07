@@ -34,7 +34,8 @@ cat > src-tauri/tauri.android.conf.json <<JSON
 JSON
 sed -i 's/applicationId = "com.encedo.mobile.auth.android.v2"/applicationId = "com.encedo.mobile.auth.android.dev"/' src-tauri/gen/android/app/build.gradle.kts
 sed -i 's/<string name="app_name">[^<]*<\/string>/<string name="app_name">Encedo HEM Auth dev<\/string>/; s/<string name="main_activity_title">[^<]*<\/string>/<string name="main_activity_title">Encedo HEM Auth dev<\/string>/' src-tauri/gen/android/app/src/main/res/values/strings.xml
-[ -f src-tauri/gen/android/app/src/main/res/values/firebase.xml ] || { echo "missing firebase.xml: run scripts/firebase-res.py first"; exit 1; }
+# Firebase: the .dev app of the project, made fresh from the secrets on every build
+python3 scripts/firebase-res.py ~/secrets/encedo-authenticator/google-services.json src-tauri/gen/android --package com.encedo.mobile.auth.android.dev
 args=(); for t in ${TARGETS[@]}; do args+=(--target "$t"); done
 cargo tauri android build --apk "${args[@]}"
 BT=$(ls -d ~/Android/Sdk/build-tools/35.0.0)

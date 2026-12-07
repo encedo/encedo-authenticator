@@ -756,6 +756,26 @@ async fn a_push_asks_for_a_refresh_only_when_an_event_is_waiting() {
 }
 
 #[tokio::test]
+async fn a_connection_test_shows_its_digits_only_for_a_module_paired_here() {
+    let f = Fixture::new().await;
+    f.pair().await;
+
+    let t = f.core.push_test(&format!(r#"{{"test":{{"pid":"{PID}","code":"48210937","iat":1796600000}}}}"#)).expect("test push").expect("a test");
+    assert_eq!((t.pid.as_str(), t.code.as_str(), t.sent_at), (PID, "48210937", Some(1796600000)));
+    assert!(!t.module.is_empty());
+    let entry = f.latest("push.test");
+    assert_eq!(entry.level, Level::Good);
+    assert!(entry.summary.contains("4821 0937"), "{entry:?}");
+
+    // not a test, a pid this phone does not hold, or digits that are not eight: nothing
+    assert_eq!(f.core.push_test(r#"{"event":{"id":"ev1"}}"#).expect("event"), None);
+    assert_eq!(f.core.push_test(r#"{"test":{"pid":"SOMEONE-ELSE","code":"48210937"}}"#).expect("other"), None);
+    assert_eq!(f.core.push_test(&format!(r#"{{"test":{{"pid":"{PID}","code":"4821"}}}}"#)).expect("short"), None);
+    // and push_payload does not ask for a refresh for it
+    assert!(!f.core.push_payload(&format!(r#"{{"test":{{"pid":"{PID}","code":"48210937"}}}}"#)).expect("payload"));
+}
+
+#[tokio::test]
 async fn a_new_push_token_is_offered_to_the_module_and_a_missing_endpoint_is_tolerated() {
     let f = Fixture::new().await;
     f.pair().await;

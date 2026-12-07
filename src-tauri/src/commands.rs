@@ -330,6 +330,11 @@ pub fn push_payload(core: State<'_, Core>, encedo: String) -> Res<bool> {
 }
 
 #[tauri::command]
+pub fn push_test(core: State<'_, Core>, encedo: String) -> Res<Option<crate::core::TestPush>> {
+    map(core.push_test(&encedo))
+}
+
+#[tauri::command]
 pub async fn push_token_changed(core: State<'_, Core>, token: String) -> Res<()> {
     map(core.push_token_changed(&token).await)
 }

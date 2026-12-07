@@ -1189,6 +1189,32 @@ impl Core {
         )
     }
 
+    /// A connection test from the Manager (`{"test":{"pid","code","iat"}}`, broker
+    /// POST /notify/subscribers/test): eight digits for the person to compare with
+    /// the Manager's screen. Only for a module paired here; anything else in the
+    /// payload, or a test for a pid this phone does not hold, is None. The test
+    /// goes in the history; nothing is answered and nothing changes.
+    pub fn push_test(&self, encedo: &str) -> Result<Option<TestPush>, CoreError> {
+        let v: serde_json::Value = serde_json::from_str(encedo).map_err(|e| CoreError::State(format!("push json: {e}")))?;
+        let Some(t) = v.get("test") else { return Ok(None) };
+        let (Some(pid), Some(code)) = (t.get("pid").and_then(|s| s.as_str()), t.get("code").and_then(|s| s.as_str())) else { return Ok(None) };
+        if code.len() != 8 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return Ok(None);
+        }
+        let Some(module) = self.with_store(|s| Ok(s.data.module(pid).map(|m| m.label.clone())))? else { return Ok(None) };
+        let sent_at = t.get("iat").and_then(|s| s.as_u64());
+        let received_at = now();
+        let shown = format!("{} {}", &code[..4], &code[4..]);
+        self.record(
+            Note::new("push.test", Family::Push, Level::Good, "Connection test")
+                .pid(pid)
+                .about(format!("{module} · {shown}"))
+                .field("Module", module.clone())
+                .mono("Code", shown),
+        )?;
+        Ok(Some(TestPush { pid: pid.to_string(), module, code: code.to_string(), sent_at, received_at }))
+    }
+
     /// FCM `data.encedo` payload. Returns true when the UI should refresh.
     pub fn push_payload(&self, encedo: &str) -> Result<bool, CoreError> {
         let v: serde_json::Value = serde_json::from_str(encedo).map_err(|e| CoreError::State(format!("push json: {e}")))?;
@@ -1325,4 +1351,18 @@ pub fn period_label(secs: u64) -> String {
         s if s % 60 == 0 => format!("{} min", s / 60),
         s => format!("{s} s"),
     }
+}
+
+/// A connection test that reached this phone: what the screen shows.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct TestPush {
+    pub pid: String,
+    /// The module's label on this phone.
+    pub module: String,
+    /// Eight digits, as the Manager drew them.
+    pub code: String,
+    /// When the broker sent it (unix seconds), when the broker said.
+    pub sent_at: Option<u64>,
+    /// When it arrived here (unix seconds).
+    pub received_at: u64,
 }

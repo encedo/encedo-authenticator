@@ -12,6 +12,7 @@
     error: { eyebrow: "Not delivered", head: "The response did not reach the module.", body: "The broker could not be reached. The request is still open until it expires; try again when the network is back.", tone: "exposed", icon: "M10 4v7M10 15v1" },
     rejected: { eyebrow: "Refused", head: "The broker refused the response.", body: "The request was rejected or its scope could not be verified. Nothing on the module changed.", tone: "exposed", icon: "M6 6l8 8M14 6l-8 8" },
     paired: { eyebrow: "Paired", head: "Check the code.", body: "", tone: "sealed", icon: "M5 10.5 8.5 14 15 6" },
+    tested: { eyebrow: "Connection test", head: "The push reached this phone.", body: "Compare the digits with the Manager. Nothing was asked and nothing changed.", tone: "sealed", icon: "M5 10.5 8.5 14 15 6" },
     unpaired: { eyebrow: "Unpaired", head: "The module forgot this phone.", body: "Requests stop at once. Pairing again means a new QR code from the Manager.", tone: "", icon: "M6 6l8 8M14 6l-8 8" },
   };
   const c = $derived(copy[outcome]);

@@ -1,5 +1,5 @@
 import type { Settings } from "./api";
-import { api, ApiError, type AnswerView, type AuditHealth, type PushStatus, type Family, type LogEntry, type ModuleView, type Outcome, type PairingPreview, type RefreshReport, type RequestView, type StoreStatus, type UpdateStatus } from "./api";
+import { api, ApiError, type AnswerView, type AuditHealth, type PushStatus, type TestPush, type Family, type LogEntry, type ModuleView, type Outcome, type PairingPreview, type RefreshReport, type RequestView, type StoreStatus, type UpdateStatus } from "./api";
 import { biometricAuth, biometricStatus, inTauri, trace, requestPushPermission, setPrivacy, startPush, uncover, type PushMessage, type PushState } from "./native";
 import * as mock from "./mock";
 import { listen } from "@tauri-apps/api/event";
@@ -7,6 +7,20 @@ import { tick } from "svelte";
 
 /** One line of the card on the result screen. */
 export type ResultRow = { label: string; value: string; mono?: boolean; big?: boolean };
+
+/** The connection test's screen: the digits big, the module, when it was sent and how long it took. */
+function testScreen(t: TestPush): Screen {
+  const time = (s: number) => new Date(s * 1000).toTimeString().slice(0, 8);
+  const took = t.sent_at != null ? Math.max(0, t.received_at - t.sent_at) : null;
+  return {
+    name: "result", outcome: "tested", title: "Connection test",
+    rows: [
+      { label: "Code", value: `${t.code.slice(0, 4)} ${t.code.slice(4)}`, mono: true, big: true },
+      { label: "Module", value: t.module },
+      { label: "Sent", value: t.sent_at != null ? `${time(t.sent_at)} · arrived after ${took} s` : `arrived ${time(t.received_at)}` },
+    ],
+  };
+}
 
 /** "515646" -> "515 646": six digits read in two halves. */
 export function fmtCode(code: string): string {
@@ -281,6 +295,12 @@ class AppState {
     const encedo = m.data?.encedo;
     let refresh = true;
     if (typeof encedo === "string") {
+      // A connection test from the Manager: its eight digits on screen, nothing else to do.
+      const test = await api.pushTest(encedo).catch(() => null);
+      if (test) {
+        if (this.screen.name !== "lock" && this.screen.name !== "welcome") this.screen = testScreen(test);
+        return;
+      }
       try { refresh = await api.pushPayload(encedo); } catch { refresh = true; }
       if (!refresh) await this.reloadModules();
     }

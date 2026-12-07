@@ -17,7 +17,8 @@ export interface RequestView {
   ttl?: number | null;
   kind: string; title: string; phrase: string; details: Detail[]; ask_period: boolean; ask_writable: boolean; writable_default: boolean; known: boolean;
 }
-export type Outcome = "granted" | "denied" | "expired" | "cancelled" | "rejected" | "error" | "paired" | "unpaired";
+/** "tested": a connection test from the Manager reached this phone (shown, never stored as an answer). */
+export type Outcome = "granted" | "denied" | "expired" | "cancelled" | "rejected" | "error" | "paired" | "unpaired" | "tested";
 
 /** Which part of the app an entry came from. `trace` is the running commentary
  *  and is only ever fetched by name. */
@@ -35,6 +36,8 @@ export interface LogEntry {
 }
 /** Whether the sealed chain still holds, and where it starts. */
 export interface PushModule { pid: string; label: string; current: boolean }
+/** A connection test from the Manager: eight digits to compare (core push_test). */
+export interface TestPush { pid: string; module: string; code: string; sent_at: number | null; received_at: number }
 export interface PushStatus { token_at: number | null; modules: PushModule[]; last_push: number | null }
 export interface AuditHealth { entries: number; pruned: number; broken_at: string | null }
 export interface AnswerView { outcome: Outcome; title: string; detail: string }
@@ -132,6 +135,7 @@ export const api = {
   diagLog: () => call<string[]>("diag_log"),
   diagClear: () => call<void>("diag_clear"),
   pushPayload: (encedo: string) => call<boolean>("push_payload", { encedo }),
+  pushTest: (encedo: string) => call<TestPush | null>("push_test", { encedo }),
   pushTokenChanged: (token: string) => call<void>("push_token_changed", { token }),
   pushStatus: () => call<PushStatus>("push_status"),
 };

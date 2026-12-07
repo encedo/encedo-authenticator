@@ -35,6 +35,7 @@ export function openDemo(d: string | null, theme?: string | null) {
     case "denied": app.go({ name: "result", outcome: "denied", title: "Delete the log" }); break;
     case "paired": app.go({ name: "result", outcome: "paired", title: "Pair this phone", pid: first.pid, rows: [{ label: "Pairing code", value: "515 646", mono: true, big: true }, { label: "Name", value: "hem-wh.encedo.local" }, { label: "Account", value: "alex@example.com" }, { label: "KID", value: "pQ3v8m0tZk1wRj7yXc2bN5aL9sE4dF6gH0iJ1kM2nO8=", mono: true }] }); break;
     case "expired": app.go({ name: "result", outcome: "expired", title: "Use the key" }); break;
+    case "tested": app.go({ name: "result", outcome: "tested", title: "Connection test", rows: [{ label: "Code", value: "4821 0937", mono: true, big: true }, { label: "Module", value: first.host }, { label: "Sent", value: "19:42:07 · arrived after 2 s" }] }); break;
     case "problem": app.go({ name: "problem", message: "api.encedo.com did not answer within 10 seconds. The request, if any, is still open on the module." }); break;
     // states the screen catalogue (scripts/screens.mjs) shows besides the plain ones
     case "home-empty": app.modules = []; app.log = []; app.go({ name: "home" }); break;

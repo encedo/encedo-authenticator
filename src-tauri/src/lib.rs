@@ -238,6 +238,7 @@ pub fn run() {
             commands::request_deny,
             commands::module_unpair,
             commands::push_payload,
+            commands::push_test,
             commands::push_token_changed,
             commands::push_status,
         ])

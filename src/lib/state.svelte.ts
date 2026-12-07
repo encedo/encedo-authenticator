@@ -8,6 +8,11 @@ import { tick } from "svelte";
 /** One line of the card on the result screen. */
 export type ResultRow = { label: string; value: string; mono?: boolean; big?: boolean };
 
+/** Whether a push payload is a connection test; only routing, the core checks the rest. */
+function isTestPush(encedo: string): boolean {
+  try { const v = JSON.parse(encedo); return typeof v === "object" && v !== null && "test" in v; } catch { return false; }
+}
+
 /** The connection test's screen: the digits big, the module, when it was sent and how long it took. */
 function testScreen(t: TestPush): Screen {
   const time = (s: number) => new Date(s * 1000).toTimeString().slice(0, 8);
@@ -296,9 +301,11 @@ class AppState {
     let refresh = true;
     if (typeof encedo === "string") {
       // A connection test from the Manager: its eight digits on screen, nothing else to do.
-      const test = await api.pushTest(encedo).catch(() => null);
-      if (test) {
-        if (this.screen.name !== "lock" && this.screen.name !== "welcome") this.screen = testScreen(test);
+      // Behind the lock (or a storage still shut) it waits and shows once the app is
+      // unlocked: a tap on its notification lands here while the lock is up (2026-12-07).
+      if (isTestPush(encedo)) {
+        if (this.screen.name === "lock" || this.screen.name === "welcome") { this.waitingTest = encedo; return; }
+        await this.showTest(encedo);
         return;
       }
       try { refresh = await api.pushPayload(encedo); } catch { refresh = true; }
@@ -522,6 +529,18 @@ class AppState {
     this.returnTo = null;
     void this.refresh(this.screen.name === "home");
     void this.checkPairLink();
+    const test = this.waitingTest;
+    this.waitingTest = null;
+    if (test) void this.showTest(test);
+  }
+
+  /** A connection test that arrived behind the lock: the raw payload, read once unlocked. */
+  private waitingTest: string | null = null;
+
+  /** The core checks the test (a module paired here, eight digits) and the screen shows it. */
+  private async showTest(encedo: string) {
+    const test = await api.pushTest(encedo).catch(() => null);
+    if (test) this.screen = testScreen(test);
   }
 
   /** The lock is both the screen lock and the protection of the storage key, so

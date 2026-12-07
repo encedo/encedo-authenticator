@@ -144,6 +144,13 @@ export async function startPush(h: PushHandlers): Promise<PushState> {
   } catch (e) {
     return { status: "error", error: "listeners: " + String(e) };
   }
+  // A notification tap that launched the app came before the listeners: the plugin kept it.
+  try {
+    const tap = await invoke<{ data?: Record<string, unknown> }>(`plugin:${PUSH}|take_tap`);
+    if (tap?.data && Object.keys(tap.data).length) h.onMessage(toMessage(tap, true));
+  } catch (e) {
+    trace("take_tap: " + String(e));
+  }
   let permission: PushState["permission"] = "unknown";
   try {
     const p = await invoke<PermissionMap>(`plugin:${PUSH}|check_permissions`);

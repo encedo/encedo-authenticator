@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "remove_listener",
     "set_privacy",
     "uncover",
+    "take_tap",
 ];
 
 fn main() {

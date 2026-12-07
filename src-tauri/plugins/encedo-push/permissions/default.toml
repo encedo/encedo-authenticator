@@ -10,4 +10,5 @@ permissions = [
   "allow-remove-listener",
   "allow-set-privacy",
   "allow-uncover",
+  "allow-take-tap",
 ]

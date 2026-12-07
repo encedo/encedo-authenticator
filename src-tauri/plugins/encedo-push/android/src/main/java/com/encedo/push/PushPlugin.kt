@@ -56,7 +56,18 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
     override fun load(webView: WebView) {
         instance = this
         ensureChannel()
-        deliverTap(activity.intent)
+        // A tap that started the app arrives before the webview listens: kept for takeTap.
+        startTap = deliverTap(activity.intent)
+    }
+
+    /** The data of the notification tap that launched the app, until the webview asks. */
+    @Volatile private var startTap: JSObject? = null
+
+    @Command
+    fun takeTap(invoke: Invoke) {
+        val tap = startTap
+        startTap = null
+        invoke.resolve(tap ?: JSObject())
     }
 
     /** The channel the backend addresses (`android.notification.channel_id`). A
@@ -212,8 +223,8 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     /** A system-shown notification opens the launcher intent with the data keys as extras. */
-    private fun deliverTap(intent: Intent?) {
-        val extras = intent?.extras ?: return
+    private fun deliverTap(intent: Intent?): JSObject? {
+        val extras = intent?.extras ?: return null
         val data = JSObject()
         var any = false
         for (k in extras.keySet()) {
@@ -222,10 +233,11 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
             data.put(k, v.toString())
             any = true
         }
-        if (!any) return
+        if (!any) return null
         val payload = JSObject()
         payload.put("data", data)
         trigger("tapped", payload)
         intent.replaceExtras(android.os.Bundle())
+        return payload
     }
 }

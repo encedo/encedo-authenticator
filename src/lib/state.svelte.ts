@@ -539,8 +539,13 @@ class AppState {
 
   /** The core checks the test (a module paired here, eight digits) and the screen shows it. */
   private async showTest(encedo: string) {
-    const test = await api.pushTest(encedo).catch(() => null);
-    if (test) this.screen = testScreen(test);
+    try {
+      const test = await api.pushTest(encedo);
+      if (test) this.screen = testScreen(test);
+    } catch {
+      // the storage is shut (the app came back from the background): after the unlock
+      this.waitingTest = encedo;
+    }
   }
 
   /** The lock is both the screen lock and the protection of the storage key, so

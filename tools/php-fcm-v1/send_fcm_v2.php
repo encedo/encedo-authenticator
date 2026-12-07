@@ -102,6 +102,11 @@ function send_fcm_v2($devid, $data, $silent = false) {
         $msg['apns'] = ['headers' => ['apns-priority' => '5', 'apns-push-type' => 'background'], 'payload' => ['aps' => ['content-available' => 1]]];
     } else {
         $msg['notification'] = ['title' => 'Encedo Mobile Authenticator', 'body' => 'New event from Encedo application'];
+        // the Manager's connection test (POST /notify/subscribers/test) says what it is, with its digits (2026-12-07)
+        if (is_array($data) && isset($data['test']['code'])) {
+            $c = (string)$data['test']['code'];
+            $msg['notification'] = ['title' => 'Connection test', 'body' => 'From the Manager: ' . substr($c, 0, 4) . ' ' . substr($c, 4)];
+        }
     }
 
     $out = ['status' => 0, 'response' => null, 'msg' => $msg];

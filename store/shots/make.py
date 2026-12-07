@@ -140,7 +140,18 @@ p {{ font: 400 {t['sub']}px/1.42 {SANS}; color: {SOFT}; margin-top: {t['head'] *
 FEATURE_PHONE = dict(phone=176, bezel=4, bar=18, top=30)
 
 
-def feature_page(img: str, cap: dict, icon: str, theme: str) -> str:
+def head_mark(out: str) -> str:
+    """The Encedo head alone, without the icon's circle: the white silhouette of the
+    notification icon, cropped and tinted in the accent colour, at full resolution."""
+    src = Image.open(os.path.join(ROOT, "assets", "notification-icon.png")).convert("RGBA")
+    alpha = src.getchannel("A").crop(src.getbbox())
+    mark = Image.new("RGBA", alpha.size, ACCENT)
+    mark.putalpha(alpha)
+    mark.save(out)
+    return out
+
+
+def feature_page(img: str, cap: dict, mark: str, theme: str) -> str:
     f = FEATURE_PHONE
     left = 512 - 40 - f["phone"]
     # 512 x 250 CSS at 2x. Play may crop the edges and lays its own button over the
@@ -149,13 +160,13 @@ def feature_page(img: str, cap: dict, icon: str, theme: str) -> str:
 * {{ box-sizing: border-box; margin: 0; }}
 html, body {{ width: 512px; height: 250px; overflow: hidden; background: {page_ground(512, 250, left + f['phone'] / 2, 150)}; }}
 .words {{ position: absolute; left: 40px; top: 0; bottom: 0; width: 250px; display: flex; flex-direction: column; justify-content: center; }}
-.brand {{ display: flex; align-items: center; gap: 9px; font: 600 12px/1.2 {SANS}; color: {ACCENT}; margin-bottom: 14px; }}
-.brand img {{ width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 0 0 1px {EDGE}; }}
+.brand {{ display: flex; align-items: center; gap: 10px; font: 600 12px/1.2 {SANS}; color: {ACCENT}; margin-bottom: 14px; }}
+.brand img {{ height: 30px; width: auto; }}
 h1 {{ font: 700 24px/1.08 {SANS}; letter-spacing: -.025em; color: {INK}; text-wrap: balance; }}
 p {{ font: 400 11px/1.45 {SANS}; color: {SOFT}; margin-top: 10px; }}
 {PHONE_CSS}
 </style></head><body>
-<div class="words"><span class="brand"><img src="file://{icon}" alt="">Encedo HEM Authenticator</span>
+<div class="words"><span class="brand"><img src="file://{html.escape(mark)}" alt="">Encedo HEM Authenticator</span>
 <h1>{nobreak(cap['head'])}</h1><p>{nobreak(cap['sub'])}</p></div>
 <div style="position:absolute;left:{left}px;top:{f['top']}px">{phone(f['phone'], f['bezel'], f['bar'], img, theme)}</div>
 </body></html>"""
@@ -243,7 +254,7 @@ def main() -> None:
                     page = os.path.join(tmp, "feature.html")
                     fw = FEATURE_PHONE["phone"] - 2 * FEATURE_PHONE["bezel"]
                     img = app_shot(app_url(a.base, "request-keymgmt:use", a.theme or "light"), os.path.join(tmp, "feature-app.png"), round(250 * APP_WIDTH / fw), 2 * fw / APP_WIDTH)
-                    open(page, "w", encoding="utf-8").write(feature_page(img, data["feature"][lang], icon, a.theme or "light"))
+                    open(page, "w", encoding="utf-8").write(feature_page(img, data["feature"][lang], head_mark(os.path.join(tmp, "mark.png")), a.theme or "light"))
                     png = os.path.join(tmp, "feature.png")
                     chromium(page, png, 512, 250, 2)
                     save(png, os.path.join(images, "featureGraphic.png"), (1024, 500))

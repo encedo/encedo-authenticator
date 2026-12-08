@@ -21,7 +21,7 @@ bo każda osobno cofa pracę w kolejnych fazach.
 | A4 | Konto Apple Developer | **jest (listopad 2026)**; iOS rusza po dopracowaniu Androida | 99 USD/rok; organizacja wygląda poważniej w App Store i pozwala na więcej ról |
 | A5 | Projekt Firebase | **zrobione 7 grudnia 2026: `encedo-hem-authenticator`** (nadawca 871925753758) na koncie RKV, **jeden FCM na Androida i iOS**: aplikacje `…android.v2`, `…android.dev`, `…ios.v2`; konto serwisowe w `/etc/encedo/` na api.encedo.com | nowe `google-services.json`, nowe konto serwisowe w backendzie, nowy `GoogleService-Info.plist` dla iOS |
 | A6 | Los starego projektu Firebase | **zdecydowane 7 grudnia 2026: v1 porzucona**, backend wysyła tylko z nowego projektu | telefony z v1 dostają push tylko dopóki stary projekt żyje i backend umie wysyłać z obu kont |
-| A7 | Polityka prywatności i regulamin | adres na rkv.pl | oba sklepy wymagają publicznego adresu przed publikacją |
+| A7 | Polityka prywatności i regulamin | **zrobione 8 grudnia 2026:** `https://rkv.pl/authenticator/privacy.html` i `…/terms.html` (repo www_rkv.pl, wzór onchato.com); fakty o danych odczytane z api.encedo.com | oba sklepy wymagają publicznego adresu przed publikacją |
 
 Bez A1–A3 nie ma sensu robić buildów produkcyjnych; bez A4 nie ma iOS.
 
@@ -141,8 +141,8 @@ albo tryb demonstracyjny w aplikacji. Do rozstrzygnięcia przed pierwszym zgłos
 - Wersjonowanie z jednego źródła, notatki wydania.
 - Karty deweloperskie w Settings (pod „Developer sections”, tylko build dev): „Update screens”
   usunąć po pierwszym przetestowanym wydaniu z Play.
-- Strona produktu `authenticator.encedo.com`: opis, zrzuty, instrukcje, filmy; tam też może
-  stanąć polityka prywatności (A7).
+- Strona produktu `authenticator.encedo.com`: opis, zrzuty, instrukcje, filmy; polityka prywatności
+  stoi na rkv.pl (A7).
 
 ## Kolejność i czas
 

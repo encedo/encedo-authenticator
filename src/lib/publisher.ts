@@ -32,8 +32,8 @@ export const publisher: Publisher = {
   address: "ul. gen. Stefana Grota-Roweckiego 10/12, 52-220 Wrocław, Poland",
   registration: "KRS 0001173474 · NIP 8993025480 · REGON 541756532",
   contact: "office@rkv.pl",
-  privacy: "",
-  terms: "",
+  privacy: "https://rkv.pl/authenticator/privacy.html",
+  terms: "https://rkv.pl/authenticator/terms.html",
 };
 
 /** What still has to be filled in before a store will take the app. */

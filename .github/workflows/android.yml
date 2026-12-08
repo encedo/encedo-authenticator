@@ -1,5 +1,5 @@
 # Android builds, by hand (Actions → Android → Run workflow) and for a pushed
-# release tag v*. Not on every push: day-to-day test builds are made on um790
+# release tag vX.Y.Z. Not on every push: day-to-day test builds are made on um790
 # (scripts/sync-um790.sh, then scripts/um790-dev-apk.sh). Same recipe as
 # encedo-chat.
 #
@@ -45,7 +45,7 @@ name: Android
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]   # releases only: the old v2.0.0-dev.N tags start nothing
   workflow_dispatch:
     inputs:
       prerelease:

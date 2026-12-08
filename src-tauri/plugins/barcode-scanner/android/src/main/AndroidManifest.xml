@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Not required: without a camera the pairing code is pasted instead, and a
-         required feature would hide the app on Play from phones that lack it. -->
+         required feature would hide the app on Play from phones that lack it.
+         android.hardware.camera too: the CAMERA permission alone makes Play imply
+         it as required (a back camera), and camera.any does not lift that. -->
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
 </manifest>

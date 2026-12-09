@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The app's privacy manifest. App Store Connect refuses an upload that calls a
+  "required reason" API without saying why (ITMS-91053). XcodeGen takes it in as
+  a bundle resource because it sits in the target's encedo-authenticator_iOS folder.
+  It speaks for Firebase too: swift-rs links the SDK statically into the app, and
+  the SDK's own manifests (resource bundles) never reach the .app.
+
+  No tracking. Collected: one device identifier, the push token, sent to the
+  publisher's server with each pairing so a request can wake this phone; not
+  linked to a person (there are no accounts), used for the app's function only.
+  The same declaration as Play's Data safety and rkv.pl/authenticator/privacy.html.
+
+  Required-reason APIs, measured in the linked release binary (`nm -u`,
+  2026-12-09, 2.0.3):
+    file timestamps  stat / fstat / lstat (Rust's std::fs) and NSURLCreationDateKey
+                     (Firebase's own files), all inside the app's container: C617.1
+    user defaults    NSUserDefaults (Firebase Messaging and Installations keep
+                     their state there), read and written by this app only: CA92.1
+  Re-check the release binary when a dependency changes; Apple's list is
+  "Describing use of required reason API".
+-->
+<plist version="1.0">
+<dict>
+  <key>NSPrivacyTracking</key>
+  <false/>
+  <key>NSPrivacyTrackingDomains</key>
+  <array/>
+  <key>NSPrivacyCollectedDataTypes</key>
+  <array>
+    <dict>
+      <key>NSPrivacyCollectedDataType</key>
+      <string>NSPrivacyCollectedDataTypeDeviceID</string>
+      <key>NSPrivacyCollectedDataTypeLinked</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypeTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypePurposes</key>
+      <array>
+        <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+      </array>
+    </dict>
+  </array>
+  <key>NSPrivacyAccessedAPITypes</key>
+  <array>
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>C617.1</string>
+      </array>
+    </dict>
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>CA92.1</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>

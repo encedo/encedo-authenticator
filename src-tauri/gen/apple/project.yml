@@ -2,7 +2,7 @@ name: encedo-authenticator
 options:
   bundleIdPrefix: com.encedo.mobile.auth.ios.v2
   deploymentTarget:
-    iOS: 14.0
+    iOS: 15.0
 fileGroups: [../../src]
 configs:
   debug: debug
@@ -44,13 +44,6 @@ targets:
         UIRequiredDeviceCapabilities: [arm64, metal]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
-        UISupportedInterfaceOrientations~ipad:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: 2.0.0
         CFBundleVersion: "2.0.0"
     entitlements:
@@ -61,6 +54,9 @@ targets:
         RUST_LOG: info
     settings:
       base:
+        # iPhone only. XcodeGen's default "1,2" also declares the iPad, and App Store
+        # Connect then asks for iPad screenshots of a layout nobody has tried there.
+        TARGETED_DEVICE_FAMILY: "1"
         ENABLE_BITCODE: false
         ARCHS: [arm64]
         VALID_ARCHS: arm64 

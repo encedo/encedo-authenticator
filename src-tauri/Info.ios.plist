@@ -25,6 +25,13 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Export compliance, answered once here so no build stops on App Store Connect's
+	     question: standard algorithms only (ECDH, AES-GCM, Ed25519, TLS), used to
+	     authenticate the holder and protect the app's own data. `true` without an
+	     approved ITSEncryptionExportComplianceCode fails the upload (90592). -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- A push wakes the app to fetch the request it announces. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

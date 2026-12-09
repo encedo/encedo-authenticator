@@ -12,7 +12,7 @@ gui() { sudo launchctl asuser "$(id -u)" sudo -u "$(whoami)" "$@" 2>/dev/null; }
 
 echo "Xcode"
 if xcodebuild -version >/dev/null 2>&1; then ok "$(xcodebuild -version | head -1) at $(xcode-select -p)"; else todo "no Xcode"; fi
-if xcrun simctl list runtimes 2>/dev/null | grep -q "iOS 26"; then ok "iOS simulator runtime present"; else todo "xcodebuild -downloadPlatform iOS"; fi
+if xcrun simctl list runtimes 2>/dev/null | grep -q "^iOS "; then ok "iOS simulator runtime: $(xcrun simctl list runtimes | grep "^iOS " | tail -1 | cut -d" " -f1-2)"; else todo "xcodebuild -downloadPlatform iOS"; fi
 
 echo "Apple account (the one step that needs the GUI: Xcode → Settings → Accounts)"
 TEAMS=$(gui defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier | grep -E "teamID|teamName|isFreeProvisioningTeam")

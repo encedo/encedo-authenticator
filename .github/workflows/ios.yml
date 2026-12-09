@@ -1,0 +1,200 @@
+# iOS builds. A pushed release tag vX.Y.Z signs the app and puts it on
+# TestFlight; a person sends it for App Review in App Store Connect. A manual
+# run (Actions → iOS → Run workflow) builds the same release archive with
+# CODE_SIGNING_ALLOWED=NO, reads the app back and uploads nothing: everything
+# but the signature is tested, and no CFBundleVersion is used up (each upload
+# takes one for good). The recipe is encedo-chat's job `ios-testflight`.
+#
+# gen/apple is committed: project.yml is the source, XcodeGen regenerates the
+# project here, so a change to project.yml reaches the build even if the
+# committed .pbxproj was not regenerated with it.
+#
+# Signing is Tauri's file-based signing: it puts the certificate into a keychain
+# of its own and builds with the profile given. Secrets of the `release`
+# environment (a required reviewer, as for Play):
+#   IOS_CERTIFICATE           the team's Apple Distribution .p12, base64 on one line
+#                             (the same certificate encedo-chat signs with)
+#   IOS_CERTIFICATE_PASSWORD  its password
+#   IOS_MOBILE_PROVISION      the App Store profile of com.encedo.mobile.auth.ios.v2,
+#                             base64; made after Push was switched on for the App
+#                             ID, so it carries aps-environment
+#   APPLE_API_KEY_P8          the App Store Connect API key (.p8 text) for the upload
+# Variables: APPLE_API_ISSUER (issuer id), APPLE_API_KEY (key id).
+# Repository secret GOOGLE_SERVICE_INFO_PLIST: the raw GoogleService-Info.plist
+# of the iOS app in the Firebase project encedo-hem-authenticator. A tag without
+# it fails (an app that cannot get a push token is not shipped); a manual run
+# builds without it and says so. The APNs key lives in Firebase, never here.
+#
+# Tags start this workflow only once the repository variable IOS_RELEASE is
+# `on` (set it when the Apple side above is in place), so an Android release
+# tag does not also leave a failed iOS run behind until then.
+
+name: iOS
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  APPLE_DEVELOPMENT_TEAM: KNVMQ774NU   # RKV sp. z o.o.; not a secret
+  BUNDLE_ID: com.encedo.mobile.auth.ios.v2
+
+jobs:
+  testflight:
+    name: iOS to TestFlight
+    if: github.event_name == 'workflow_dispatch' || vars.IOS_RELEASE == 'on'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
+    permissions:
+      contents: read
+    env:
+      SIGNED: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Said plainly and early, not after twenty minutes of Rust.
+      - name: Secrets present
+        env:
+          CERT: ${{ secrets.IOS_CERTIFICATE }}
+          CERT_PASS: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_MOBILE_PROVISION }}
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          ISSUER: ${{ vars.APPLE_API_ISSUER }}
+          KEY_ID: ${{ vars.APPLE_API_KEY }}
+          FIREBASE: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          set -euo pipefail
+          if [ "$SIGNED" = true ]; then
+            missing=""
+            [ -n "$CERT" ]      || missing="$missing IOS_CERTIFICATE(secret)"
+            [ -n "$CERT_PASS" ] || missing="$missing IOS_CERTIFICATE_PASSWORD(secret)"
+            [ -n "$PROFILE" ]   || missing="$missing IOS_MOBILE_PROVISION(secret)"
+            [ -n "$P8" ]        || missing="$missing APPLE_API_KEY_P8(secret)"
+            [ -n "$ISSUER" ]    || missing="$missing APPLE_API_ISSUER(variable)"
+            [ -n "$KEY_ID" ]    || missing="$missing APPLE_API_KEY(variable)"
+            [ -n "$FIREBASE" ]  || missing="$missing GOOGLE_SERVICE_INFO_PLIST(secret)"
+            if [ -n "$missing" ]; then echo "::error::the signed iOS build needs:$missing"; exit 1; fi
+          else
+            echo "manual run: unsigned build, nothing uploaded"
+            [ -n "$FIREBASE" ] || echo "::warning::GOOGLE_SERVICE_INFO_PLIST is not set: the app builds but cannot get a push token"
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # llvm-tools: swift-rs needs llvm-objcopy on a current Xcode, or the
+      # release link fails on the Swift plugins' symbols (_init_plugin_…).
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+          components: llvm-tools
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ios
+
+      - name: Firebase configuration
+        env:
+          FIREBASE: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          set -euo pipefail
+          D=src-tauri/gen/apple/assets; mkdir -p "$D"
+          [ -n "$FIREBASE" ] || exit 0
+          printf '%s' "$FIREBASE" > "$D/GoogleService-Info.plist"
+          plutil -lint "$D/GoogleService-Info.plist"
+          test "$(plutil -extract BUNDLE_ID raw "$D/GoogleService-Info.plist")" = "$BUNDLE_ID" \
+            || { echo "::error::GoogleService-Info.plist is for another bundle id, not $BUNDLE_ID"; exit 1; }
+
+      # The unsigned switch only for a manual run, so the project a tag signs is
+      # exactly the committed project.yml.
+      - name: Xcode project from project.yml
+        run: |
+          set -euo pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          Y=src-tauri/gen/apple/project.yml
+          if [ "$SIGNED" != true ]; then
+            perl -pi -e 's/^(\s+)TARGETED_DEVICE_FAMILY: "1"$/$&\n$1CODE_SIGNING_ALLOWED: NO/' "$Y"
+            grep -q 'CODE_SIGNING_ALLOWED: NO' "$Y" || { echo "::error::could not switch signing off in $Y"; exit 1; }
+          fi
+          mkdir -p src-tauri/gen/apple/Externals
+          (cd src-tauri/gen/apple && xcodegen generate --quiet)
+
+      # Unsigned, the export after the archive fails by design; what counts
+      # then is the archived app, checked in the next step.
+      - name: Build (signed on a tag)
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: |
+          set -uo pipefail
+          npm run tauri -- ios build --target aarch64 --export-method app-store-connect 2>&1 | tee "$RUNNER_TEMP/ios-build.log"
+          rc=${PIPESTATUS[0]}
+          if [ "$SIGNED" = true ]; then exit "$rc"; fi
+          grep -qE '\*\* (ARCHIVE|BUILD) SUCCEEDED \*\*' "$RUNNER_TEMP/ios-build.log" \
+            || { echo "::error::the unsigned build did not get as far as the archive"; exit 1; }
+          echo "unsigned: archive built, export skipped (exit $rc expected)"
+
+      # Read back out of what was built, not assumed from the inputs: each line
+      # is a refusal App Store Connect gives, or a target nobody chose.
+      - name: The app carries what it must
+        run: |
+          set -euo pipefail
+          B=src-tauri/gen/apple/build
+          if [ "$SIGNED" = true ]; then
+            IPA=$(find "$B" -name '*.ipa' | head -1)
+            test -n "$IPA" || { echo "::error::no IPA under $B"; exit 1; }
+            D="$RUNNER_TEMP/ipa"; rm -rf "$D"; mkdir -p "$D"; (cd "$D" && unzip -q "$GITHUB_WORKSPACE/$IPA")
+            APP=$(find "$D/Payload" -maxdepth 1 -name '*.app' | head -1)
+            echo "IPA_PATH=$GITHUB_WORKSPACE/$IPA" >> "$GITHUB_ENV"
+          else
+            APP=$(find "$B" -path '*.xcarchive/Products/Applications/*.app' -maxdepth 5 | head -1)
+          fi
+          test -d "$APP" || { echo "::error::no app under $B"; find "$B" -maxdepth 5 -name '*.app'; exit 1; }
+          PL="$APP/Info.plist"
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          test "$(plutil -extract CFBundleIdentifier raw "$PL")" = "$BUNDLE_ID" || { echo "::error::bundle id is not $BUNDLE_ID"; exit 1; }
+          test "$(plutil -extract CFBundleShortVersionString raw "$PL")" = "$VER" || { echo "::error::app version is not $VER"; exit 1; }
+          test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$PL")" = "false" || { echo "::error::ITSAppUsesNonExemptEncryption is not false"; exit 1; }
+          test "$(plutil -extract UIDeviceFamily json -o - "$PL")" = "[1]" || { echo "::error::UIDeviceFamily is not [1] (iPhone only)"; exit 1; }
+          test -f "$APP/PrivacyInfo.xcprivacy" || { echo "::error::no PrivacyInfo.xcprivacy in the bundle"; exit 1; }
+          if [ "$SIGNED" = true ]; then
+            test -f "$APP/assets/GoogleService-Info.plist" || { echo "::error::no GoogleService-Info.plist in the bundle"; exit 1; }
+            codesign --verify --deep --strict "$APP"
+            codesign -dv "$APP" 2>&1 | grep -E '^(Authority|TeamIdentifier)=' | head -2
+            codesign -d --entitlements :- "$APP" > "$RUNNER_TEMP/ent.plist" 2>/dev/null
+            test "$(plutil -extract aps-environment raw "$RUNNER_TEMP/ent.plist")" = "production" \
+              || { echo "::error::the signed app has no aps-environment=production: is Push on for the App ID, and the profile made after it?"; exit 1; }
+          fi
+          echo "ok: $BUNDLE_ID $VER, iPhone only, export answer false, privacy manifest, signed=$SIGNED"
+
+      - name: Upload to TestFlight
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          ISSUER: ${{ vars.APPLE_API_ISSUER }}
+          KEY_ID: ${{ vars.APPLE_API_KEY }}
+        run: |
+          set -euo pipefail
+          K="$RUNNER_TEMP/asc-keys"; mkdir -p "$K"; chmod 700 "$K"
+          printf '%s\n' "$P8" > "$K/AuthKey_$KEY_ID.p8"; chmod 600 "$K/AuthKey_$KEY_ID.p8"
+          export API_PRIVATE_KEYS_DIR="$K"
+          xcrun altool --upload-app -f "$IPA_PATH" -t ios --api-key "$KEY_ID" --api-issuer "$ISSUER"
+          rm -rf "$K"
+
+      - name: Remove signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc-keys" src-tauri/gen/apple/assets/GoogleService-Info.plist

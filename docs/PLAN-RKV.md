@@ -80,6 +80,19 @@ Bez A1–A3 nie ma sensu robić buildów produkcyjnych; bez A4 nie ma iOS.
 
 ## Faza D — iOS (5–8 dni po A4)
 
+**9 grudnia 2026: ścieżka do TestFlight gotowa w kodzie.** `.github/workflows/ios.yml`
+(wzór: job `ios-testflight` z encedo-chat): tag vX.Y.Z podpisuje (certyfikat Apple
+Distribution zespołu RKV `KNVMQ774NU`, profil App Store) i wysyła na TestFlight;
+ręczne uruchomienie buduje to samo archiwum bez podpisu. Na Macu mini archiwum
+release 2.0.3 bez podpisu przeszło: tylko iPhone, iOS 15+, `ITSAppUsesNonExemptEncryption`
+false, manifest prywatności (zmierzone `nm -u`: znaczniki czasu plików C617.1,
+UserDefaults CA92.1, identyfikator urządzenia = token push). Dwie rzeczy, które
+wyszły dopiero w buildzie release na Xcode 27: minimalny iOS 14 już nie przechodzi
+(jest 15.0), a targety Swift wtyczek muszą nazywać się jak pakiet, inaczej swift-rs
+nie odsłania `init_plugin_*` i linkowanie pada. Zostaje strona kont: App ID z Push,
+klucz APNs w Firebase, profil App Store, rekord w App Store Connect, sekrety
+w środowisku `release` (lista w nagłówku `ios.yml`).
+
 Stan: `tauri ios init` przeszedł na Mac Mini, projekt Xcode wygenerowany, build na
 symulator w toku. Brakuje trzech rzeczy, żeby aplikacja była kompletna:
 

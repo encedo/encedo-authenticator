@@ -140,7 +140,13 @@ jobs:
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
         run: |
-          set -uo pipefail
+          # +e: the step shell is `bash -e`, and an unsigned run's export fails by
+          # design; the exit code is judged below, not on the spot.
+          set +e -uo pipefail
+          # Tauri imports a certificate whenever IOS_CERTIFICATE is set, even to
+          # the empty string a run outside the environment gets, and then fails
+          # in `security import`.
+          if [ "$SIGNED" != true ]; then unset IOS_CERTIFICATE IOS_CERTIFICATE_PASSWORD IOS_MOBILE_PROVISION; fi
           npm run tauri -- ios build --target aarch64 --export-method app-store-connect 2>&1 | tee "$RUNNER_TEMP/ios-build.log"
           rc=${PIPESTATUS[0]}
           if [ "$SIGNED" = true ]; then exit "$rc"; fi

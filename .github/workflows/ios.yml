@@ -132,6 +132,30 @@ jobs:
           mkdir -p src-tauri/gen/apple/Externals
           (cd src-tauri/gen/apple && xcodegen generate --quiet)
 
+      # Tauri (2.11.4) writes IOS_MOBILE_PROVISION to ~/Library/MobileDevice,
+      # which Xcode 16 and later no longer read: the first tag run stopped at
+      # '"encedo-authenticator_iOS" requires a provisioning profile'. The
+      # profile goes where Xcode looks, under its UUID; Tauri still gets the
+      # variable, because it names that UUID in the project and export options.
+      - name: Provisioning profile where Xcode reads it
+        if: env.SIGNED == 'true'
+        env:
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        run: |
+          set -euo pipefail
+          P="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$P"
+          T="$RUNNER_TEMP/profile.mobileprovision"
+          printf '%s' "$IOS_MOBILE_PROVISION" | base64 --decode > "$T"
+          security cms -D -i "$T" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+          APPID=$(plutil -extract Entitlements.application-identifier raw "$RUNNER_TEMP/profile.plist")
+          test "$APPID" = "$APPLE_DEVELOPMENT_TEAM.$BUNDLE_ID" \
+            || { echo "::error::the profile is for $APPID, not $APPLE_DEVELOPMENT_TEAM.$BUNDLE_ID"; exit 1; }
+          mv "$T" "$P/$UUID.mobileprovision"
+          rm -f "$RUNNER_TEMP/profile.plist"
+          echo "profile $UUID for $APPID"
+
       # Unsigned, the export after the archive fails by design; what counts
       # then is the archived app, checked in the next step.
       - name: Build (signed on a tag)
@@ -203,4 +227,7 @@ jobs:
 
       - name: Remove signing material
         if: always()
-        run: rm -rf "$RUNNER_TEMP/asc-keys" src-tauri/gen/apple/assets/GoogleService-Info.plist
+        run: |
+          rm -rf "$RUNNER_TEMP/asc-keys" "$RUNNER_TEMP/profile.mobileprovision" "$RUNNER_TEMP/profile.plist" \
+            src-tauri/gen/apple/assets/GoogleService-Info.plist \
+            "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"

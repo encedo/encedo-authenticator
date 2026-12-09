@@ -1,6 +1,6 @@
 [package]
 name = "encedo-authenticator"
-version = "2.0.3"
+version = "2.0.4"
 description = "Encedo Mobile Authenticator: approve or deny HEM access requests"
 authors = ["Encedo"]
 edition = "2021"

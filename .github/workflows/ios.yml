@@ -118,25 +118,9 @@ jobs:
           test "$(plutil -extract BUNDLE_ID raw "$D/GoogleService-Info.plist")" = "$BUNDLE_ID" \
             || { echo "::error::GoogleService-Info.plist is for another bundle id, not $BUNDLE_ID"; exit 1; }
 
-      # The unsigned switch only for a manual run, so the project a tag signs is
-      # exactly the committed project.yml.
-      - name: Xcode project from project.yml
-        run: |
-          set -euo pipefail
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-          Y=src-tauri/gen/apple/project.yml
-          if [ "$SIGNED" != true ]; then
-            perl -pi -e 's/^(\s+)TARGETED_DEVICE_FAMILY: "1"$/$&\n$1CODE_SIGNING_ALLOWED: NO/' "$Y"
-            grep -q 'CODE_SIGNING_ALLOWED: NO' "$Y" || { echo "::error::could not switch signing off in $Y"; exit 1; }
-          fi
-          mkdir -p src-tauri/gen/apple/Externals
-          (cd src-tauri/gen/apple && xcodegen generate --quiet)
-
       # Tauri (2.11.4) writes IOS_MOBILE_PROVISION to ~/Library/MobileDevice,
-      # which Xcode 16 and later no longer read: the first tag run stopped at
-      # '"encedo-authenticator_iOS" requires a provisioning profile'. The
-      # profile goes where Xcode looks, under its UUID; Tauri still gets the
-      # variable, because it names that UUID in the project and export options.
+      # which Xcode 16 and later no longer read. The profile goes where Xcode
+      # looks, under its UUID, which the next step names in the project.
       - name: Provisioning profile where Xcode reads it
         if: env.SIGNED == 'true'
         env:
@@ -154,7 +138,38 @@ jobs:
             || { echo "::error::the profile is for $APPID, not $APPLE_DEVELOPMENT_TEAM.$BUNDLE_ID"; exit 1; }
           mv "$T" "$P/$UUID.mobileprovision"
           rm -f "$RUNNER_TEMP/profile.plist"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
           echo "profile $UUID for $APPID"
+
+      # A manual run switches signing off; a tag writes the signing settings in
+      # before XcodeGen. Tauri sets them too, but in place only: a key the
+      # project lacks it appends one line further each time, past the end of
+      # buildSettings, so in v2.0.3 and v2.0.4 only CODE_SIGN_STYLE = Manual
+      # landed and the build stopped at '"encedo-authenticator_iOS" requires a
+      # provisioning profile'. Every key it sets is therefore there already.
+      - name: Xcode project from project.yml
+        run: |
+          set -euo pipefail
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          Y=src-tauri/gen/apple/project.yml
+          if [ "$SIGNED" != true ]; then
+            perl -pi -e 's/^(\s+)TARGETED_DEVICE_FAMILY: "1"$/$&\n$1CODE_SIGNING_ALLOWED: NO/' "$Y"
+            grep -q 'CODE_SIGNING_ALLOWED: NO' "$Y" || { echo "::error::could not switch signing off in $Y"; exit 1; }
+          else
+            test -n "${PROFILE_UUID:-}" || { echo "::error::no profile UUID"; exit 1; }
+            perl -pi -e 'if (/^(\s+)TARGETED_DEVICE_FAMILY: "1"$/) { my $i = $1; my ($t, $u) = @ENV{qw(APPLE_DEVELOPMENT_TEAM PROFILE_UUID)};
+              $_ .= join "", map { "$i$_\n" } ("CODE_SIGN_STYLE: Manual", "DEVELOPMENT_TEAM: $t", "\"DEVELOPMENT_TEAM[sdk=iphoneos*]\": $t",
+                "CODE_SIGN_IDENTITY: Apple Distribution", "\"CODE_SIGN_IDENTITY[sdk=iphoneos*]\": Apple Distribution",
+                "PROVISIONING_PROFILE_SPECIFIER: $u", "\"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]\": $u") }' "$Y"
+            grep -q "PROVISIONING_PROFILE_SPECIFIER: $PROFILE_UUID" "$Y" || { echo "::error::could not write the signing settings into $Y"; exit 1; }
+          fi
+          mkdir -p src-tauri/gen/apple/Externals
+          (cd src-tauri/gen/apple && xcodegen generate --quiet)
+          if [ "$SIGNED" = true ]; then
+            X=src-tauri/gen/apple/encedo-authenticator.xcodeproj/project.pbxproj
+            n=$(grep -c "PROVISIONING_PROFILE_SPECIFIER.* = \"*$PROFILE_UUID\"*;" "$X" || true)
+            [ "$n" -ge 4 ] || { echo "::error::the profile is in $n build settings of $X, not 4 (debug and release, with and without [sdk])"; exit 1; }
+          fi
 
       # Unsigned, the export after the archive fails by design; what counts
       # then is the archived app, checked in the next step.

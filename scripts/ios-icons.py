@@ -46,7 +46,10 @@ def main() -> None:
         if not folder.is_dir():
             continue
         for f in sorted(folder.glob('AppIcon-*.png')):
-            m = re.match(r'AppIcon-([\d.]+)x[\d.]+@(\d)x(?:-\d)?\.png', f.name)
+            # 20x20@2x and the like, and the App Store's 1024 named AppIcon-512@2x
+            # (without the second side it was skipped: 2.0.6 went to App Store
+            # Connect with Tauri's placeholder as its store icon).
+            m = re.match(r'AppIcon-([\d.]+)(?:x[\d.]+)?@(\d)x(?:-\d)?\.png', f.name)
             if not m:
                 continue
             side = round(float(m.group(1)) * int(m.group(2)))

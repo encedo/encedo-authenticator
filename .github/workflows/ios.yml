@@ -168,6 +168,10 @@ jobs:
           # XcodeGen rewrites the entitlements from project.yml; an unsigned
           # run cannot read them back out of the app, so they are read here.
           E=src-tauri/gen/apple/encedo-authenticator_iOS/encedo-authenticator_iOS.entitlements
+          # The App Store icon is the 1024 in the asset catalogue, not one of the
+          # small ones the phone shows: 2.0.6 carried Tauri's placeholder there.
+          cmp -s assets/icon-ios-1024.png src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png \
+            || { echo "::error::the 1024 App Store icon is not assets/icon-ios-1024.png: run scripts/ios-icons.py"; exit 1; }
           test "$(plutil -extract aps-environment raw "$E")" = production \
             || { echo "::error::$E has no aps-environment=production after XcodeGen"; exit 1; }
           if [ "$SIGNED" = true ]; then

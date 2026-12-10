@@ -46,8 +46,13 @@ targets:
           - UIInterfaceOrientationPortrait
         CFBundleShortVersionString: 2.0.0
         CFBundleVersion: "2.0.0"
+    # XcodeGen writes this file from `properties` on every generate (an empty
+    # <dict/> without them), so the push entitlement lives here, not only in
+    # the file: v2.0.5 was signed without it.
     entitlements:
       path: encedo-authenticator_iOS/encedo-authenticator_iOS.entitlements
+      properties:
+        aps-environment: production
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

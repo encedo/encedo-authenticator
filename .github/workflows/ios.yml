@@ -165,6 +165,11 @@ jobs:
           fi
           mkdir -p src-tauri/gen/apple/Externals
           (cd src-tauri/gen/apple && xcodegen generate --quiet)
+          # XcodeGen rewrites the entitlements from project.yml; an unsigned
+          # run cannot read them back out of the app, so they are read here.
+          E=src-tauri/gen/apple/encedo-authenticator_iOS/encedo-authenticator_iOS.entitlements
+          test "$(plutil -extract aps-environment raw "$E")" = production \
+            || { echo "::error::$E has no aps-environment=production after XcodeGen"; exit 1; }
           if [ "$SIGNED" = true ]; then
             X=src-tauri/gen/apple/encedo-authenticator.xcodeproj/project.pbxproj
             n=$(grep -c "PROVISIONING_PROFILE_SPECIFIER.* = \"*$PROFILE_UUID\"*;" "$X" || true)

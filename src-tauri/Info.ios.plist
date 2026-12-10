@@ -31,6 +31,27 @@
 	     approved ITSEncryptionExportComplianceCode fails the upload (90592). -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Built with the iOS 27 SDK, an app must use the UIScene life cycle or it does not
+	     launch ("UIScene life cycle is required for apps built with this SDK"). tao 0.37
+	     (tauri 2.12) brings TaoSceneDelegate; iOS 27 reads only a static configuration,
+	     the manifest alone leaves a black screen (tauri-apps/tauri#15719). Same as onchato. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>TaoSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<!-- A push wakes the app to fetch the request it announces. -->
 	<key>UIBackgroundModes</key>
 	<array>

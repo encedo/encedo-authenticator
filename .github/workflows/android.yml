@@ -64,7 +64,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  TAURI_CLI_VERSION: 2.11.4
+  TAURI_CLI_VERSION: 2.13.0
   # NDK 28: from r28 its clang links for 16 KB pages by default, which Google Play
   # requires of 64-bit native code (NDK 27 linked the Rust library at 4 KB).
   SDK_PACKAGES: platforms;android-36 build-tools;35.0.0 ndk;28.2.13676358

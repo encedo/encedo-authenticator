@@ -24,4 +24,5 @@ android {
 dependencies {
     implementation(project(":tauri-android"))
     implementation("com.google.firebase:firebase-messaging:24.1.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.10.0")
 }

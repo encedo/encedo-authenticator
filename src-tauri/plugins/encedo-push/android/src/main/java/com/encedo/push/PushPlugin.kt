@@ -11,6 +11,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import app.tauri.PermissionState
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -58,6 +61,17 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
         ensureChannel()
         // A tap that started the app arrives before the webview listens: kept for takeTap.
         startTap = deliverTap(activity.intent)
+        // The app leaving and coming back, not this activity: Tauri 2.12 calls a
+        // plugin's onPause/onResume for every activity pause, our own dialogs
+        // included (biometric prompt, permission requests), and a lock that fires
+        // on the biometric prompt would ask again for ever. Process-level, as
+        // Tauri 2.11's TauriLifecycleObserver was when MainActivity registered it.
+        activity.runOnUiThread {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onPause(owner: LifecycleOwner) = appPaused()
+                override fun onResume(owner: LifecycleOwner) = appResumed()
+            })
+        }
     }
 
     /** The data of the notification tap that launched the app, until the webview asks. */
@@ -89,13 +103,13 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
 
     // The webview is frozen while the activity is paused, so anything sent on
     // pause is only read on resume; the time away is therefore measured here.
-    override fun onPause() {
+    private fun appPaused() {
         pausedAt = System.currentTimeMillis()
         if (coverOnPause) showCover()
         lifecycle("paused", 0)
     }
 
-    override fun onResume() {
+    private fun appResumed() {
         val away = if (pausedAt > 0) System.currentTimeMillis() - pausedAt else 0
         // Back before the lock would fire: what was on screen may show again.
         // Otherwise the cover stays until the webview has drawn the Locked

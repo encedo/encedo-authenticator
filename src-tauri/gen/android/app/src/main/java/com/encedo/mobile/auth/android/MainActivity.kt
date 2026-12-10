@@ -6,18 +6,11 @@ import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.ProcessLifecycleOwner
 
 class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-
-    // Tauri 2.11 generates TauriLifecycleObserver but never registers it, so
-    // plugins never hear onPause/onResume. Process-level, like wry's own: the
-    // app going to the background counts, our own dialogs (biometric prompt,
-    // permission requests) do not.
-    ProcessLifecycleOwner.get().lifecycle.addObserver(TauriLifecycleObserver)
 
     // The webview does not know about system bars; keep it (and the camera
     // preview behind it) inside them. The bars show the window background,

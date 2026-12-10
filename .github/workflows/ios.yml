@@ -49,7 +49,10 @@ jobs:
   testflight:
     name: iOS to TestFlight
     if: github.event_name == 'workflow_dispatch' || vars.IOS_RELEASE == 'on'
-    runs-on: macos-latest
+    # Xcode 27: from April 2027 App Store Connect takes only builds made with
+    # the iOS 27 SDK (ITMS-90725). macos-latest stops at Xcode 26.6; this
+    # image (macOS 27, Xcode 27.x) is GitHub's label since 2026-11-23.
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
     permissions:
@@ -225,6 +228,12 @@ jobs:
           test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$PL")" = "false" || { echo "::error::ITSAppUsesNonExemptEncryption is not false"; exit 1; }
           test "$(plutil -extract UIDeviceFamily json -o - "$PL")" = "[1]" || { echo "::error::UIDeviceFamily is not [1] (iPhone only)"; exit 1; }
           test -f "$APP/PrivacyInfo.xcprivacy" || { echo "::error::no PrivacyInfo.xcprivacy in the bundle"; exit 1; }
+          case "$(plutil -extract DTSDKName raw "$PL")" in iphoneos2[7-9]*|iphoneos[3-9]*) ;;
+            *) echo "::error::built with $(plutil -extract DTSDKName raw "$PL"), App Store Connect wants the iOS 27 SDK or later"; exit 1;; esac
+          # Built with the iOS 27 SDK, an app without a static scene manifest
+          # does not launch (black screen, "UIScene life cycle is required").
+          test "$(plutil -extract UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication.0.UISceneDelegateClassName raw "$PL")" = TaoSceneDelegate \
+            || { echo "::error::no static UIApplicationSceneManifest naming TaoSceneDelegate: the app would not launch on iOS 27"; exit 1; }
           if [ "$SIGNED" = true ]; then
             test -f "$APP/assets/GoogleService-Info.plist" || { echo "::error::no GoogleService-Info.plist in the bundle"; exit 1; }
             codesign --verify --deep --strict "$APP"

@@ -7,10 +7,16 @@
   It speaks for Firebase too: swift-rs links the SDK statically into the app, and
   the SDK's own manifests (resource bundles) never reach the .app.
 
-  No tracking. Collected: one device identifier, the push token, sent to the
-  publisher's server with each pairing so a request can wake this phone; not
-  linked to a person (there are no accounts), used for the app's function only.
-  The same declaration as Play's Data safety and rkv.pl/authenticator/privacy.html.
+  No tracking. Collected, neither linked to a person (there are no accounts) and
+  both for the app's function only:
+    device ID        the push token, sent to the publisher's server with each
+                     pairing so a request can wake this phone;
+    coarse location  city and country, which the server works out from the
+                     phone's IP address at pairing and with each request, so the
+                     approval screen can show where a request came from. Not the
+                     phone's location services: the app never asks for them.
+  The same declaration as App Store Connect's App Privacy (10 December 2026) and
+  rkv.pl/authenticator/privacy.html.
 
   Required-reason APIs, measured in the linked release binary (`nm -u`,
   2026-12-09, 2.0.3):
@@ -29,6 +35,18 @@
   <array/>
   <key>NSPrivacyCollectedDataTypes</key>
   <array>
+    <dict>
+      <key>NSPrivacyCollectedDataType</key>
+      <string>NSPrivacyCollectedDataTypeCoarseLocation</string>
+      <key>NSPrivacyCollectedDataTypeLinked</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypeTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypePurposes</key>
+      <array>
+        <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+      </array>
+    </dict>
     <dict>
       <key>NSPrivacyCollectedDataType</key>
       <string>NSPrivacyCollectedDataTypeDeviceID</string>

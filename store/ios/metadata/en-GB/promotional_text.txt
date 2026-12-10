@@ -1,1 +1,0 @@
-Requests to use keys, unlock drives or change the configuration of your Encedo HEM are sent to your iPhone and proceed only once you approve them.

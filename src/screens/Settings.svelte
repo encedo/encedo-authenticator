@@ -56,6 +56,10 @@
   );
   const pushSafe = $derived(pushWord === "working");
   let retrying = $state(false);
+  async function retryPush() {
+    retrying = true;
+    try { await app.retryPush(); } finally { retrying = false; }
+  }
   async function retryToken() {
     retrying = true;
     try { await app.tellPushToken(); } finally { retrying = false; }
@@ -181,6 +185,8 @@
       {/if}
       {#if inTauri && app.push.permission !== "granted"}
         <div class="card-foot"><span>the system asks once</span><button class="button quiet small" onclick={() => app.askPushPermission()}>Allow notifications</button></div>
+      {:else if pushBroken}
+        <div class="card-foot"><span>ask the system for a token again</span><button class="button quiet small" disabled={retrying} onclick={retryPush}>{retrying ? "Asking…" : "Try again"}</button></div>
       {:else if behind.length}
         <div class="card-foot"><span>offer the token again</span><button class="button quiet small" disabled={retrying} onclick={retryToken}>{retrying ? "Asking…" : "Try again"}</button></div>
       {/if}

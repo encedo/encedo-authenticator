@@ -117,6 +117,13 @@ export async function biometricAuth(reason: string, biometricOnly = false): Prom
 
 const PUSH = "encedo-push";
 
+/** What a plugin's rejection says: iOS hands JS an object, Android a string, so String(e) gave "[object Object]". */
+export function errText(e: unknown): string {
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object" && typeof (e as { message?: unknown }).message === "string") return (e as { message: string }).message;
+  try { return JSON.stringify(e); } catch { return String(e); }
+}
+
 type PermissionMap = { notifications: "granted" | "denied" | "prompt" | "prompt-with-rationale" };
 
 /** Attach FCM listeners and fetch the current token. Safe to call once at start. */
@@ -151,6 +158,13 @@ export async function startPush(h: PushHandlers): Promise<PushState> {
   } catch (e) {
     trace("take_tap: " + String(e));
   }
+  return pushToken();
+}
+
+/** The permission and the token, asked again: at start, and from "Try again" in Settings. */
+export async function pushToken(): Promise<PushState> {
+  if (!inTauri) return { status: "unavailable" };
+  const { invoke } = await import("@tauri-apps/api/core");
   let permission: PushState["permission"] = "unknown";
   try {
     const p = await invoke<PermissionMap>(`plugin:${PUSH}|check_permissions`);
@@ -160,11 +174,10 @@ export async function startPush(h: PushHandlers): Promise<PushState> {
     const { token } = await invoke<{ token: string }>(`plugin:${PUSH}|get_token`);
     return { status: "registered", token, permission };
   } catch (e) {
-    const msg = String(e);
-    // An iOS build signed by a free Apple account carries no push entitlement,
-    // so the system never hands out an APNs token. Say that, not the raw error.
-    if (/APNS|aps-environment|entitlement/i.test(msg)) {
-      return { status: "unavailable", error: "This build cannot receive push: it is signed with a free Apple account, which does not grant the push entitlement. Requests still arrive while the app is open.", permission };
+    const msg = errText(e);
+    // A build without the push entitlement: the system never hands out an APNs token.
+    if (/aps-environment|entitlement/i.test(msg)) {
+      return { status: "unavailable", error: "This build is not allowed push by Apple (no aps-environment entitlement). Requests still arrive while the app is open.", permission };
     }
     return { status: "error", error: msg, permission };
   }

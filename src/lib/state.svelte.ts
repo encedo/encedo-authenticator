@@ -1,6 +1,6 @@
 import type { Settings } from "./api";
 import { api, ApiError, type AnswerView, type AuditHealth, type PushStatus, type TestPush, type Family, type LogEntry, type ModuleView, type Outcome, type PairingPreview, type RefreshReport, type RequestView, type StoreStatus, type UpdateStatus } from "./api";
-import { biometricAuth, biometricStatus, inTauri, trace, requestPushPermission, setPrivacy, startPush, uncover, type PushMessage, type PushState } from "./native";
+import { biometricAuth, biometricStatus, inTauri, trace, requestPushPermission, pushToken, errText, setPrivacy, startPush, uncover, type PushMessage, type PushState } from "./native";
 import * as mock from "./mock";
 import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
@@ -176,7 +176,7 @@ class AppState {
     void this.checkPairLink();
     void this.checkUpdate();
     this.push = await startPush({
-      onToken: (token) => { this.push = { ...this.push, status: "registered", token }; void this.tellPushToken(); },
+      onToken: (token) => { this.push = { ...this.push, status: "registered", token, error: undefined }; void this.tellPushToken(); },
       onMessage: (m) => {
         // The payload is evidence of what the module asked for, so it goes into
         // the journal before anything is done about it; the History screen is
@@ -426,8 +426,15 @@ class AppState {
       const granted = await requestPushPermission();
       this.push = { ...this.push, permission: granted ? "granted" : "denied" };
     } catch (e) {
-      this.push = { ...this.push, error: String(e) };
+      this.push = { ...this.push, error: errText(e) };
     }
+  }
+
+  /** Ask for the token again (Settings, "Try again"): a token that came is offered to the modules. */
+  async retryPush() {
+    if (!inTauri) return;
+    this.push = { ...this.push, error: undefined, ...(await pushToken()) };
+    if (this.push.token && this.storeStatus?.open) await this.tellPushToken();
   }
 
   /** Activity pause/resume from the native side; `awayMs` is measured there,

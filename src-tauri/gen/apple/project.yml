@@ -63,6 +63,12 @@ targets:
         # Connect then asks for iPad screenshots of a layout nobody has tried there.
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_BITCODE: false
+        # FirebaseCoreInternal (Swift) calls +[NSData gul_dataByGzippingData:error:], a category
+        # in GoogleUtilities-NSData.o inside libapp.a. Nothing refers to that object by symbol, so
+        # the linker left it out and the first FCM token request crashed (unrecognized selector in
+        # Data.zipped). -ObjC would load it, but also every plugin's copy of Tauri.o / SwiftRs.o
+        # (duplicate symbols); asking for one symbol of that object loads just it.
+        OTHER_LDFLAGS: $(inherited) -Wl,-u,_GULNSDataZlibErrorDomain
         ARCHS: [arm64]
         VALID_ARCHS: arm64 
         LIBRARY_SEARCH_PATHS[arch=x86_64]: $(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)

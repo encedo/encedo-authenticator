@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Phone only: camera for pairing, push token and messages.",
+  "description": "Phone only: camera for pairing, push token and messages, the privacy policy and the terms in the browser.",
   "platforms": ["android", "iOS"],
   "windows": ["main"],
   "permissions": [
@@ -14,6 +14,7 @@
     "barcode-scanner:allow-zoom-range",
     "encedo-push:default",
     "encedo-keystore:default",
-    "biometric:default"
+    "biometric:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://rkv.pl/authenticator/*" }] }
   ]
 }

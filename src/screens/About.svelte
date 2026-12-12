@@ -5,7 +5,7 @@
   import { missingForStore, product, publisher } from "../lib/publisher";
   import Masthead from "../lib/Masthead.svelte";
   import Help from "../lib/Help.svelte";
-  import { inTauri } from "../lib/native";
+  import { inTauri, openPage } from "../lib/native";
 
   let info = $state<{ version: string; platform: string; broker: string }>({ version: "2.0.0", platform: "browser", broker: "api.encedo.com" });
   let libraries = $state<number | null>(null);
@@ -18,6 +18,10 @@
 
   const missing = $derived(missingForStore());
 </script>
+
+{#snippet page(url: string)}
+  <a class="page-link" href={url} onclick={(e) => { e.preventDefault(); openPage(url); }}>{url.replace(/^https:\/\//, "")}</a>
+{/snippet}
 
 <div class="screen">
   <Masthead back={() => app.go({ name: "settings" })} backLabel="Settings" />
@@ -66,8 +70,8 @@
         <div class="wide"><dt>Registered address</dt><dd class:pending={!publisher.address}>{publisher.address || "not settled"}</dd></div>
         <div class="wide"><dt>Register</dt><dd class="mono" class:pending={!publisher.registration}>{publisher.registration || "not settled"}</dd></div>
         <div class="wide"><dt>Contact</dt><dd class="mono" class:pending={!publisher.contact}>{publisher.contact || "not settled"}</dd></div>
-        <div class="wide"><dt>Privacy policy</dt><dd class:pending={!publisher.privacy}>{publisher.privacy || "not settled"}</dd></div>
-        {#if publisher.terms}<div class="wide"><dt>Terms</dt><dd>{publisher.terms}</dd></div>{/if}
+        <div class="wide"><dt>Privacy policy</dt><dd class:pending={!publisher.privacy}>{#if publisher.privacy}{@render page(publisher.privacy)}{:else}not settled{/if}</dd></div>
+        {#if publisher.terms}<div class="wide"><dt>Terms</dt><dd>{@render page(publisher.terms)}</dd></div>{/if}
       </dl>
       {#if missing.length}
         <div class="status-note">Before a store will take this app: {missing.join(", ")}. Nothing else is outstanding on the publisher's side.</div>
@@ -86,3 +90,8 @@
     <p class="note">© {new Date().getFullYear()} {publisher.name}</p>
   </div>
 </div>
+
+<style>
+  /* The address is the link: underlined in the sealed colour, the whole line a target. */
+  .page-link { color: var(--sealed); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+</style>

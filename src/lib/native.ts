@@ -221,3 +221,16 @@ export async function copyText(text: string): Promise<boolean> {
     return ok;
   }
 }
+
+/** A page off the phone (the privacy policy, the terms) in the system's
+ *  browser. A webview does not leave the app for a plain link, so the opener
+ *  plugin hands the address to the system; its capability lets through only
+ *  rkv.pl/authenticator. In a browser the page opens in a new tab. */
+export async function openPage(url: string): Promise<void> {
+  if (!inTauri) {
+    window.open(url, "_blank", "noopener");
+    return;
+  }
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(url).catch((e) => trace("openUrl failed " + errText(e)));
+}

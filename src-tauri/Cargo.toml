@@ -45,6 +45,9 @@ tauri-plugin-biometric = "2"
 tauri-plugin-deep-link = "2"
 # "Paste code" reads the clipboard natively, and only when tapped.
 tauri-plugin-clipboard-manager = "2"
+# About opens the privacy policy and the terms in the phone's browser; the
+# capability lets it open those two pages and nothing else.
+tauri-plugin-opener = "~2.5"  # the same minor as @tauri-apps/plugin-opener, or the CLI refuses to build
 
 [profile.release]
 codegen-units = 1

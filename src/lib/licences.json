@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30",
+ "generated": "2026-12-12",
  "groups": [
   {
    "id": "rust",
@@ -32,13 +32,13 @@
     },
     {
      "n": "alloc-no-stdlib",
-     "v": "2.0.4",
+     "v": "3.0.0",
      "l": "BSD-3-Clause",
      "c": "Copyright (c) 2016 Dropbox, Inc."
     },
     {
      "n": "alloc-stdlib",
-     "v": "0.2.4",
+     "v": "0.3.0",
      "l": "BSD-3-Clause"
     },
     {
@@ -66,13 +66,13 @@
     },
     {
      "n": "bit-set",
-     "v": "0.8.0",
+     "v": "0.11.1",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2023 The Rust Project Developers"
     },
     {
      "n": "bit-vec",
-     "v": "0.8.0",
+     "v": "0.10.2",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2023 The Rust Project Developers"
     },
@@ -96,21 +96,15 @@
     },
     {
      "n": "brotli",
-     "v": "8.0.4",
+     "v": "9.1.5",
      "l": "BSD-3-Clause AND MIT",
      "c": "Copyright (c) 2016 Dropbox, Inc."
     },
     {
      "n": "brotli-decompressor",
-     "v": "5.0.3",
+     "v": "6.4.2",
      "l": "BSD-3-Clause/MIT",
      "c": "Copyright (c) 2016 Dropbox, Inc."
-    },
-    {
-     "n": "byteorder",
-     "v": "1.5.0",
-     "l": "Unlicense OR MIT",
-     "c": "Copyright (c) 2015 Andrew Gallant"
     },
     {
      "n": "bytes",
@@ -131,7 +125,7 @@
     },
     {
      "n": "cfb",
-     "v": "0.7.3",
+     "v": "0.14.0",
      "l": "MIT",
      "c": "Copyright (c) 2017 Matthew D. Steele"
     },
@@ -185,12 +179,12 @@
     },
     {
      "n": "cssparser",
-     "v": "0.36.0",
+     "v": "0.38.0",
      "l": "MPL-2.0"
     },
     {
      "n": "ctor",
-     "v": "0.8.0",
+     "v": "1.0.14",
      "l": "Apache-2.0 OR MIT"
     },
     {
@@ -225,7 +219,7 @@
     },
     {
      "n": "dirs",
-     "v": "6.0.0",
+     "v": "7.0.0",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2018-2019 dirs-rs contributors"
     },
@@ -237,7 +231,7 @@
     },
     {
      "n": "dom_query",
-     "v": "0.27.0",
+     "v": "0.30.0",
      "l": "MIT",
      "c": "Copyright (c) 2023 Mykola Humanov"
     },
@@ -377,7 +371,7 @@
     },
     {
      "n": "html5ever",
-     "v": "0.38.0",
+     "v": "0.40.1",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2014 The html5ever Project Developers"
     },
@@ -484,7 +478,7 @@
     },
     {
      "n": "infer",
-     "v": "0.19.0",
+     "v": "0.22.0",
      "l": "MIT",
      "c": "Copyright (c) 2019 Bojan"
     },
@@ -499,6 +493,18 @@
      "v": "2.12.2",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright 2017 Juniper Networks, Inc."
+    },
+    {
+     "n": "is-docker",
+     "v": "0.2.0",
+     "l": "MIT",
+     "c": "Copyright (c) 2023 Sean Larkin"
+    },
+    {
+     "n": "is-wsl",
+     "v": "0.4.0",
+     "l": "MIT",
+     "c": "Copyright (c) 2023 Sean Larkin"
     },
     {
      "n": "itoa",
@@ -525,13 +531,13 @@
     },
     {
      "n": "json-patch",
-     "v": "3.0.1",
+     "v": "4.2.0",
      "l": "MIT/Apache-2.0",
      "c": "Copyright (c) 2017 Ivan Dubrov"
     },
     {
      "n": "jsonptr",
-     "v": "0.6.3",
+     "v": "0.7.1",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2022 Chance Dinkins"
     },
@@ -560,7 +566,7 @@
     },
     {
      "n": "markup5ever",
-     "v": "0.38.0",
+     "v": "0.40.0",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2014 The html5ever Project Developers"
     },
@@ -585,6 +591,11 @@
     {
      "n": "ndk",
      "v": "0.9.0",
+     "l": "MIT OR Apache-2.0"
+    },
+    {
+     "n": "ndk-context",
+     "v": "0.1.1",
      "l": "MIT OR Apache-2.0"
     },
     {
@@ -621,6 +632,11 @@
      "c": "Copyright (c) 2018-2024 The RustCrypto Project Developers"
     },
     {
+     "n": "open",
+     "v": "5.4.5",
+     "l": "MIT"
+    },
+    {
      "n": "option-ext",
      "v": "0.2.0",
      "l": "MPL-2.0"
@@ -650,8 +666,20 @@
      "c": "Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi"
     },
     {
+     "n": "phf",
+     "v": "0.14.0",
+     "l": "MIT",
+     "c": "Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi"
+    },
+    {
      "n": "phf_shared",
      "v": "0.13.1",
+     "l": "MIT",
+     "c": "Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi"
+    },
+    {
+     "n": "phf_shared",
+     "v": "0.14.0",
      "l": "MIT",
      "c": "Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi"
     },
@@ -786,7 +814,7 @@
     },
     {
      "n": "selectors",
-     "v": "0.36.1",
+     "v": "0.41.0",
      "l": "MPL-2.0"
     },
     {
@@ -839,7 +867,7 @@
     },
     {
      "n": "servo_arc",
-     "v": "0.4.3",
+     "v": "0.5.0",
      "l": "MIT OR Apache-2.0"
     },
     {
@@ -880,7 +908,7 @@
     },
     {
      "n": "string_cache",
-     "v": "0.9.0",
+     "v": "0.11.0",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2012-2013 Mozilla Foundation"
     },
@@ -897,12 +925,12 @@
     },
     {
      "n": "tao",
-     "v": "0.35.3",
+     "v": "0.37.3",
      "l": "Apache-2.0"
     },
     {
      "n": "tauri",
-     "v": "2.11.5",
+     "v": "2.12.7",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
@@ -925,20 +953,26 @@
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
     {
+     "n": "tauri-plugin-opener",
+     "v": "2.5.5",
+     "l": "Apache-2.0 OR MIT",
+     "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
+    },
+    {
      "n": "tauri-runtime",
-     "v": "2.11.3",
+     "v": "2.12.4",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
     {
      "n": "tauri-runtime-wry",
-     "v": "2.11.4",
+     "v": "2.12.5",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
     {
      "n": "tauri-utils",
-     "v": "2.9.3",
+     "v": "2.10.4",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
@@ -1064,31 +1098,6 @@
      "c": "Copyright (c) 2014 Paho Lurie-Gregg"
     },
     {
-     "n": "unic-char-property",
-     "v": "0.9.0",
-     "l": "MIT/Apache-2.0"
-    },
-    {
-     "n": "unic-char-range",
-     "v": "0.9.0",
-     "l": "MIT/Apache-2.0"
-    },
-    {
-     "n": "unic-common",
-     "v": "0.9.0",
-     "l": "MIT/Apache-2.0"
-    },
-    {
-     "n": "unic-ucd-ident",
-     "v": "0.9.0",
-     "l": "MIT/Apache-2.0"
-    },
-    {
-     "n": "unic-ucd-version",
-     "v": "0.9.0",
-     "l": "MIT/Apache-2.0"
-    },
-    {
      "n": "universal-hash",
      "v": "0.5.1",
      "l": "MIT OR Apache-2.0",
@@ -1107,7 +1116,7 @@
     },
     {
      "n": "urlpattern",
-     "v": "0.3.0",
+     "v": "0.6.0",
      "l": "MIT",
      "c": "Copyright (c) 2021 the Deno authors"
     },
@@ -1135,8 +1144,14 @@
      "c": "Copyright (c) 2018-2019 Sean McArthur"
     },
     {
+     "n": "web-time",
+     "v": "1.1.0",
+     "l": "MIT OR Apache-2.0",
+     "c": "Copyright (c) 2023 dAxpeDDa"
+    },
+    {
      "n": "web_atoms",
-     "v": "0.2.6",
+     "v": "0.3.0",
      "l": "MIT OR Apache-2.0",
      "c": "Copyright (c) 2014 The html5ever Project Developers"
     },
@@ -1158,7 +1173,7 @@
     },
     {
      "n": "wry",
-     "v": "0.55.1",
+     "v": "0.57.4",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy"
     },
@@ -1212,7 +1227,7 @@
    "items": [
     {
      "n": "@tauri-apps/api",
-     "v": "2.11.1",
+     "v": "2.12.5",
      "l": "Apache-2.0 OR MIT",
      "c": "Copyright (c) 2017 - Present Tauri Apps Contributors"
     },
@@ -1224,6 +1239,11 @@
     {
      "n": "@tauri-apps/plugin-biometric",
      "v": "2.3.3",
+     "l": "MIT OR Apache-2.0"
+    },
+    {
+     "n": "@tauri-apps/plugin-opener",
+     "v": "2.7.3",
      "l": "MIT OR Apache-2.0"
     },
     {

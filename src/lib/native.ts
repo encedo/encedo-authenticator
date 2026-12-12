@@ -118,7 +118,7 @@ export async function biometricAuth(reason: string, biometricOnly = false): Prom
   }
   try {
     const b = await import("@tauri-apps/plugin-biometric");
-    await b.authenticate(reason, { allowDeviceCredential: !biometricOnly, title: "Encedo HEM Authenticator", subtitle: reason, cancelTitle: "Cancel", confirmationRequired: false });
+    await b.authenticate(reason, { allowDeviceCredential: !biometricOnly, title: "Encedo HEM Authenticator", cancelTitle: "Cancel", confirmationRequired: false });
     return { ok: true };
   } catch (e) {
     const err = e as { code?: string; message?: string } | string;

@@ -36,16 +36,21 @@ pub fn trace(msg: String) {
 
 /// Is the storage open, and what protects its key. The only command that works
 /// before the storage is open, because the webview needs it to decide what to show.
+///
+/// This and every command below that reaches the keystore is async. A sync
+/// command runs on the main thread, and the keystore plugin answers through the
+/// plugin queue, which may be waiting for the main thread itself (setPrivacy
+/// resolving): the app then froze for good, seen on iOS at the first Continue.
 #[tauri::command]
-pub fn store_status(core: State<'_, Core>) -> StoreStatus {
-    core.status()
+pub async fn store_status(core: State<'_, Core>) -> Res<StoreStatus> {
+    Ok(core.status())
 }
 
 /// Open the storage. Call it after the person has confirmed who they are: a key
 /// bound to them is refused until then (`auth_required`), and a key that is gone
 /// says so (`key_lost`).
 #[tauri::command]
-pub fn store_open(app: tauri::AppHandle, core: State<'_, Core>) -> Res<StoreStatus> {
+pub async fn store_open(app: tauri::AppHandle, core: State<'_, Core>) -> Res<StoreStatus> {
     let first = !core.is_open();
     map(core.open_storage())?;
     if first {
@@ -57,7 +62,7 @@ pub fn store_open(app: tauri::AppHandle, core: State<'_, Core>) -> Res<StoreStat
 /// Throw away a store whose key is gone and start clean. Everything paired
 /// before this is lost; the journal says so as its first line.
 #[tauri::command]
-pub fn store_reset(app: tauri::AppHandle, core: State<'_, Core>) -> Res<StoreStatus> {
+pub async fn store_reset(app: tauri::AppHandle, core: State<'_, Core>) -> Res<StoreStatus> {
     map(core.reset())?;
     let _ = core.opened(&app.package_info().version.to_string());
     Ok(core.status())
@@ -69,7 +74,7 @@ pub fn settings_get(core: State<'_, Core>) -> Res<Settings> {
 }
 
 #[tauri::command]
-pub fn settings_set(core: State<'_, Core>, settings: Settings) -> Res<()> {
+pub async fn settings_set(core: State<'_, Core>, settings: Settings) -> Res<()> {
     map(core.set_settings(settings))
 }
 

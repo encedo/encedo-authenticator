@@ -3,6 +3,20 @@
   import Masthead from "../lib/Masthead.svelte";
   import Switch from "../lib/Switch.svelte";
   import Help from "../lib/Help.svelte";
+
+  // What Continue is waiting for, while it waits; and why it stopped, if it did.
+  let step = $state<string | null>(null);
+  let problem = $state<string | null>(null);
+
+  async function proceed() {
+    problem = null;
+    step = "…";
+    try {
+      problem = await app.finishOnboarding((text) => (step = text));
+    } finally {
+      step = null;
+    }
+  }
 </script>
 
 <div class="screen">
@@ -27,6 +41,11 @@
     </div>
   </div>
   <div class="screen-actions">
-    <button class="button" onclick={() => app.finishOnboarding()}>Continue</button>
+    {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+    <button class="button" disabled={step !== null} aria-busy={step !== null} onclick={proceed}>{step ?? "Continue"}</button>
   </div>
 </div>
+
+<style>
+  .problem { color: var(--exposed); font-size: 14px; line-height: 1.5; }
+</style>

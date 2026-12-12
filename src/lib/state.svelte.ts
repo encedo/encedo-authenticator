@@ -410,14 +410,23 @@ class AppState {
     void setPrivacy(cover, AppState.LOCK_AFTER_MS, this.allowCapture);
   }
 
-  async finishOnboarding() {
+  /** Continue on the welcome screen. With the lock on it waits for the person
+   *  and then binds the storage key, which takes a moment: `step` says which of
+   *  the two is under way, so the screen does not look stuck. A refusal stays on
+   *  the welcome screen and is returned to be said there. */
+  async finishOnboarding(step: (text: string) => void = () => {}): Promise<string | null> {
+    if (this.settings.biometric_lock) {
+      step("Confirm it is you…");
+      const problem = await this.setBiometricLock(true, () => step("Binding the storage key to you…"));
+      if (problem) return problem;
+    }
     this.settings.onboarded = true;
-    if (this.settings.biometric_lock) await this.setBiometricLock(true);
     await this.saveSettings();
     this.screen = { name: "home" };
     void this.askPushPermission();
     void this.refresh();
     void this.checkPairLink();
+    return null;
   }
 
   async askPushPermission() {
@@ -558,7 +567,7 @@ class AppState {
   /** The lock is both the screen lock and the protection of the storage key, so
    *  either direction needs one confirmation: turning it on binds the key to the
    *  person, turning it off unbinds it. Returns a message when it cannot. */
-  async setBiometricLock(on: boolean): Promise<string | null> {
+  async setBiometricLock(on: boolean, confirmed: () => void = () => {}): Promise<string | null> {
     const revert = () => { this.settings.biometric_lock = !on; };
     if (inTauri) {
       this.unlocking = true; // the prompt pauses the activity; do not treat the return as "came back"
@@ -577,6 +586,7 @@ class AppState {
     }
     this.settings.biometric_lock = on;
     if (!inTauri) return null;
+    confirmed();
     try {
       await api.settingsSet($state.snapshot(this.settings));
       this.storeStatus = await api.storeStatus();

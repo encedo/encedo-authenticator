@@ -3,6 +3,7 @@
 // only moves display data and a push token.
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const IOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /** A line in logcat from the webview (no-op in a browser). */
 export function trace(msg: string) {
@@ -104,6 +105,17 @@ export async function biometricStatus(): Promise<BiometricStatus> {
  *  fallback unless `biometricOnly` (DEV-511: a request that demands biometrics). */
 export async function biometricAuth(reason: string, biometricOnly = false): Promise<{ ok: boolean; code?: string; message?: string }> {
   if (!inTauri) return { ok: true };
+  // iOS: the keystore asks, and keeps the confirmation for the bound key's read
+  // that follows, so the person is asked once and not twice (passcode twice on a
+  // phone without Face ID). A biometrics-only request stays with the plugin.
+  if (IOS && !biometricOnly) {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return await invoke<{ ok: boolean; code?: string; message?: string }>("plugin:encedo-keystore|confirm", { reason });
+    } catch (e) {
+      return { ok: false, message: errText(e) };
+    }
+  }
   try {
     const b = await import("@tauri-apps/plugin-biometric");
     await b.authenticate(reason, { allowDeviceCredential: !biometricOnly, title: "Encedo HEM Authenticator", subtitle: reason, cancelTitle: "Cancel", confirmationRequired: false });

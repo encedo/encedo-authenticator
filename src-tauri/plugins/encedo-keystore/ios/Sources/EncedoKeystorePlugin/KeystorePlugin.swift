@@ -21,6 +21,10 @@ class BytesArgs: Decodable {
   let auth: Bool?
 }
 
+class ConfirmArgs: Decodable {
+  let reason: String
+}
+
 class KeystorePlugin: Plugin {
   private let legacyAccount = "encedo.authenticator.store.v2"
   private let plainAccount = "encedo.authenticator.store.v3"
@@ -28,6 +32,19 @@ class KeystorePlugin: Plugin {
   private let service = "com.encedo.mobile.auth"
   private let magic = Array("EK2".utf8)
   private let flagAuth: UInt8 = 1
+
+  // The person's last confirmation (`confirm`), so the read of the bound key
+  // right after it does not ask a second time: one Face ID or passcode opens the
+  // app instead of two. Kept briefly, and only in memory.
+  private let confirmedFor: TimeInterval = 30
+  private var confirmed: (context: LAContext, at: Date)?
+  private let confirmedLock = NSLock()
+
+  private func freshConfirmation() -> LAContext? {
+    confirmedLock.lock(); defer { confirmedLock.unlock() }
+    guard let c = confirmed, Date().timeIntervalSince(c.at) < confirmedFor else { return nil }
+    return c.context
+  }
 
   // ---- keychain ------------------------------------------------------------
 
@@ -43,6 +60,9 @@ class KeystorePlugin: Plugin {
       // This shows the system prompt, which is why every command runs off the
       // main thread.
       query[kSecUseOperationPrompt as String] = "Confirm it is you to open your modules"
+      if let context = freshConfirmation() {
+        query[kSecUseAuthenticationContext as String] = context
+      }
     }
     var item: CFTypeRef?
     let status = SecItemCopyMatching(query as CFDictionary, &item)
@@ -179,6 +199,37 @@ class KeystorePlugin: Plugin {
     let args = try invoke.parseArgs(BytesArgs.self)
     let blob = Data(base64Encoded: args.data) ?? Data()
     invoke.resolve(["bound": boundFlag(blob)])
+  }
+
+  /// Ask the person: Face ID, Touch ID or the passcode. The confirmed context
+  /// is then used for the bound key's read (`read`), which would otherwise show
+  /// the system prompt again. Answers like the biometric plugin: `ok`, and on a
+  /// refusal a `code` the webview already knows (`userCancel`, `passcodeNotSet`…).
+  @objc public func confirm(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(ConfirmArgs.self)
+    let context = LAContext()
+    context.localizedCancelTitle = "Cancel"
+    context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: args.reason) { ok, error in
+      if ok {
+        self.confirmedLock.lock()
+        self.confirmed = (context, Date())
+        self.confirmedLock.unlock()
+        invoke.resolve(["ok": true])
+        return
+      }
+      let code: String
+      switch (error as? LAError)?.code {
+      case .userCancel?: code = "userCancel"
+      case .systemCancel?, .appCancel?: code = "systemCancel"
+      case .userFallback?: code = "userFallback"
+      case .passcodeNotSet?: code = "passcodeNotSet"
+      case .biometryNotEnrolled?: code = "biometryNotEnrolled"
+      case .biometryLockout?: code = "biometryLockout"
+      case .authenticationFailed?: code = "authenticationFailed"
+      default: code = "unknown"
+      }
+      invoke.resolve(["ok": false, "code": code, "message": error?.localizedDescription ?? "not confirmed"])
+    }
   }
 
   /// What the Manager shows as the paired phone's label.

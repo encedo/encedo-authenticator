@@ -62,6 +62,14 @@ class KeystorePlugin: Plugin {
       query[kSecUseOperationPrompt as String] = "Confirm it is you to open your modules"
       if let context = freshConfirmation() {
         query[kSecUseAuthenticationContext as String] = context
+      } else {
+        // No confirmation yet: refuse instead of showing the system prompt. The
+        // core tries to open the storage at launch, before the Locked screen has
+        // asked; on iOS that read put up the passcode prompt, and the Locked
+        // screen then asked a second time. Android's keystore refuses here too.
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        query[kSecUseAuthenticationContext as String] = context
       }
     }
     var item: CFTypeRef?

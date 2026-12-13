@@ -647,6 +647,9 @@ impl Core {
         if before.theme != settings.theme {
             changed.push(format!("theme {}", settings.theme));
         }
+        if before.language != settings.language {
+            changed.push(format!("language {}", settings.language));
+        }
         if before.onboarded != settings.onboarded && settings.onboarded {
             changed.push("first run finished".into());
         }

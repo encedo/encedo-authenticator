@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { t } from "./i18n.svelte";
   // The explanation a screen used to print in full: one question mark, one
   // bubble. Sections have their own, so the help sits next to what it explains.
-  let { label = "What this means", parts }: { label?: string; parts: { term?: string; text: string }[] } = $props();
+  let { label = t("What this means"), parts }: { label?: string; parts: { term?: string; text: string }[] } = $props();
   let open = $state(false);
   let wrap: HTMLElement | undefined;
 

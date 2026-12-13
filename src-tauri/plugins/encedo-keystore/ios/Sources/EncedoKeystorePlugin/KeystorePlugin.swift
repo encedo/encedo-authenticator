@@ -59,7 +59,8 @@ class KeystorePlugin: Plugin {
     if account == authAccount {
       // This shows the system prompt, which is why every command runs off the
       // main thread.
-      query[kSecUseOperationPrompt as String] = "Confirm it is you to open your modules"
+      // Localizable.strings of the app (en.lproj, pl.lproj): the phone's language.
+      query[kSecUseOperationPrompt as String] = NSLocalizedString("Confirm it is you to open your modules", comment: "Keychain prompt for the storage key")
       if let context = freshConfirmation() {
         query[kSecUseAuthenticationContext as String] = context
       } else {
@@ -216,7 +217,7 @@ class KeystorePlugin: Plugin {
   @objc public func confirm(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(ConfirmArgs.self)
     let context = LAContext()
-    context.localizedCancelTitle = "Cancel"
+    context.localizedCancelTitle = NSLocalizedString("Cancel", comment: "Cancel on the passcode prompt")
     context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: args.reason) { ok, error in
       if ok {
         self.confirmedLock.lock()

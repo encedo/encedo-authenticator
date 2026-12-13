@@ -8,6 +8,15 @@
 	<!-- The app lock; the device passcode is the fallback. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Encedo HEM Authenticator asks who you are before it answers a module.</string>
+	<!-- The languages the app speaks. Without the list iOS takes the app for
+	     English only, and the webview then reports English to the screens even on
+	     a phone set to Polish, so Automatic would never pick Polish. The texts of
+	     the system prompts are in gen/apple/encedo-authenticator_iOS/*.lproj. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pl</string>
+	</array>
 	<!-- One column of decisions: portrait only, like the Android build. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

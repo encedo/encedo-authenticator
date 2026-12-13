@@ -4,6 +4,7 @@ import { biometricAuth, biometricStatus, inTauri, trace, requestPushPermission, 
 import * as mock from "./mock";
 import { listen } from "@tauri-apps/api/event";
 import { tick } from "svelte";
+import { locale, setLanguage, t, tr } from "./i18n.svelte";
 
 /** One line of the card on the result screen. */
 export type ResultRow = { label: string; value: string; mono?: boolean; big?: boolean };
@@ -14,15 +15,15 @@ function isTestPush(encedo: string): boolean {
 }
 
 /** The connection test's screen: the digits big, the module, when it was sent and how long it took. */
-function testScreen(t: TestPush): Screen {
+function testScreen(p: TestPush): Screen {
   const time = (s: number) => new Date(s * 1000).toTimeString().slice(0, 8);
-  const took = t.sent_at != null ? Math.max(0, t.received_at - t.sent_at) : null;
+  const took = p.sent_at != null ? Math.max(0, p.received_at - p.sent_at) : null;
   return {
-    name: "result", outcome: "tested", title: "Connection test",
+    name: "result", outcome: "tested", title: t("Connection test"),
     rows: [
-      { label: "Code", value: `${t.code.slice(0, 4)} ${t.code.slice(4)}`, mono: true, big: true },
-      { label: "Module", value: t.module },
-      { label: "Sent", value: t.sent_at != null ? `${time(t.sent_at)} · arrived after ${took} s` : `arrived ${time(t.received_at)}` },
+      { label: t("Code"), value: `${p.code.slice(0, 4)} ${p.code.slice(4)}`, mono: true, big: true },
+      { label: t("Module"), value: p.module },
+      { label: t("Sent"), value: p.sent_at != null ? t("{time} · arrived after {s} s", { time: time(p.sent_at), s: took ?? 0 }) : t("arrived {time}", { time: time(p.received_at) }) },
     ],
   };
 }
@@ -36,25 +37,25 @@ export function fmtCode(code: string): string {
  * the host already, the account, and the KID the Manager lists this phone by. */
 function pairedRows(label: string, host: string, account: string, kid: string, code?: string | null): ResultRow[] {
   const rows: ResultRow[] = [];
-  if (code) rows.push({ label: "Pairing code", value: fmtCode(code), mono: true, big: true });
-  rows.push({ label: "Name", value: label });
-  if (host && host !== label) rows.push({ label: "Host", value: host, mono: true });
-  if (account) rows.push({ label: "Account", value: account });
-  rows.push({ label: "KID", value: kid, mono: true });
+  if (code) rows.push({ label: t("Pairing code"), value: fmtCode(code), mono: true, big: true });
+  rows.push({ label: t("Name"), value: label });
+  if (host && host !== label) rows.push({ label: t("Host"), value: host, mono: true });
+  if (account) rows.push({ label: t("Account"), value: account });
+  rows.push({ label: t("KID"), value: kid, mono: true });
   return rows;
 }
 
 /** The card after an answer: the request in words, for how long, the key id
  * when a key was asked for, and the requester's note. */
 function answerRows(req: RequestView, granted: boolean, periodSecs: number, writable: boolean): ResultRow[] {
-  const rows: ResultRow[] = [{ label: "Request", value: req.title }];
+  const rows: ResultRow[] = [{ label: t("Request"), value: tr(req.title) }];
   if (granted && req.ask_period) {
     const p = fmtPeriod(periodSecs);
-    rows.push({ label: "For", value: req.ask_writable ? `${p} · ${writable ? "read-write" : "read-only"}` : p });
+    rows.push({ label: t("For"), value: req.ask_writable ? `${p} · ${writable ? t("read-write") : t("read-only")}` : p });
   }
   const kids = [...req.scope.matchAll(/keymgmt:use:([0-9a-fA-F]+)/g)].map((m) => m[1]);
-  if (kids.length) rows.push({ label: kids.length === 1 ? "Key id" : "Key ids", value: kids.join(" "), mono: true });
-  if (req.note) rows.push({ label: "Note", value: req.note });
+  if (kids.length) rows.push({ label: kids.length === 1 ? t("Key id") : t("Key ids"), value: kids.join(" "), mono: true });
+  if (req.note) rows.push({ label: t("Note"), value: req.note });
   return rows;
 }
 
@@ -79,7 +80,7 @@ export type Tab = "home" | "modules" | "history" | "settings";
 const SETTINGS_KEY = "encedo.settings.v2";
 
 function loadLocalSettings(): Settings {
-  const fallback: Settings = { biometric_lock: true, lock_on_background: true, theme: "system", onboarded: false, confirm_each_allow: false };
+  const fallback: Settings = { biometric_lock: true, lock_on_background: true, theme: "system", onboarded: false, confirm_each_allow: false, language: "auto" };
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
     return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
@@ -132,6 +133,7 @@ class AppState {
         const t = this.settings.theme;
         if (t === "system") document.documentElement.removeAttribute("data-theme");
         else document.documentElement.setAttribute("data-theme", t);
+        setLanguage(this.settings.language);
         if (!inTauri) {
           try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch {}
         }
@@ -167,7 +169,7 @@ class AppState {
       }
     } catch (e) {
       const err = e as ApiError;
-      this.screen = { name: "problem", message: err.message ?? `Storage could not be opened: ${String(e)}`, code: err.code ?? "storage" };
+      this.screen = { name: "problem", message: err.message ?? t("Storage could not be opened: {e}", { e: String(e) }), code: err.code ?? "storage" };
     } finally {
       this.ready = true;
     }
@@ -215,7 +217,7 @@ class AppState {
     try {
       await api.updateStart();
     } catch (e) {
-      this.lastError = (e as ApiError).message ?? "Play could not be opened.";
+      this.lastError = (e as ApiError).message ?? t("Play could not be opened.");
     } finally {
       this.busy = false;
     }
@@ -257,7 +259,7 @@ class AppState {
       if (err.code === "key_lost") {
         this.screen = { name: "problem", message: err.message, code: "key_lost" };
       } else if (err.code === "auth_required") {
-        this.lockError = { code: err.code, message: "That confirmation is too old now. Confirm again." };
+        this.lockError = { code: err.code, message: t("That confirmation is too old now. Confirm again.") };
       } else {
         this.fail(e);
       }
@@ -290,7 +292,7 @@ class AppState {
       await this.loadStore();
       this.screen = this.firstScreen();
     } catch (e) {
-      this.fail(e, "The storage could not be started over.");
+      this.fail(e, t("The storage could not be started over."));
     } finally {
       this.busy = false;
     }
@@ -328,7 +330,7 @@ class AppState {
   go(screen: Screen) { this.screen = screen; }
   goTab(tab: Tab) { this.screen = { name: tab }; }
 
-  fail(e: unknown, fallback = "Something went wrong.") {
+  fail(e: unknown, fallback = t("Something went wrong.")) {
     const err = e instanceof ApiError ? e : null;
     // The storage is shut, not broken: a push woke the app while the phone was
     // locked, or the confirmation timed out. Ask again instead of crying failure.
@@ -390,8 +392,9 @@ class AppState {
     try { await api.settingsSet($state.snapshot(this.settings)); } catch (e) { this.fail(e); }
   }
 
-  /** Development builds only: lift FLAG_SECURE for test screenshots. Kept in
-   *  this webview's storage; a release build ignores it natively as well. */
+  /** "Allow screenshots" in Settings: lifts FLAG_SECURE on Android, off by
+   *  default, in every build (owner, 2026-12-13). Kept in this webview's storage
+   *  under its old key, so a development build keeps what was chosen there. */
   allowCapture = $state(AppState.readAllowCapture());
   private static readonly CAPTURE_KEY = "encedo.dev.allowCapture";
   private static readAllowCapture(): boolean {
@@ -416,8 +419,8 @@ class AppState {
    *  the welcome screen and is returned to be said there. */
   async finishOnboarding(step: (text: string) => void = () => {}): Promise<string | null> {
     if (this.settings.biometric_lock) {
-      step("Confirm it is you…");
-      const problem = await this.setBiometricLock(true, () => step("Binding the storage key to you…"));
+      step(t("Confirm it is you…"));
+      const problem = await this.setBiometricLock(true, () => step(t("Binding the storage key to you…")));
       if (problem) return problem;
     }
     this.settings.onboarded = true;
@@ -510,7 +513,7 @@ class AppState {
     this.unlocking = true;
     this.lockError = null;
     try {
-      const r = await this.confirmPerson("Confirm it is you");
+      const r = await this.confirmPerson(t("Confirm it is you"));
       if (r.ok) {
         if (closed && !(await this.openStore())) return;
         void this.logApp("app.unlocked", "Unlocked", closed ? "storage opened with your confirmation" : "confirmed on this phone");
@@ -526,11 +529,11 @@ class AppState {
         await this.saveSettings();
         this.lockError = {
           code: r.code,
-          message: "This phone has no screen lock, so the app cannot ask who you are and its lock is off. Anyone holding the phone can approve requests, and every answer tells the module nobody was verified. Set a screen lock in the system settings, then turn the app lock back on.",
+          message: t("This phone has no screen lock, so the app cannot ask who you are and its lock is off. Anyone holding the phone can approve requests, and every answer tells the module nobody was verified. Set a screen lock in the system settings, then turn the app lock back on."),
         };
         return;
       }
-      this.lockError = { code: r.code, message: r.message ?? "Not confirmed." };
+      this.lockError = { code: r.code, message: r.message ?? t("Not confirmed.") };
     } finally {
       this.unlocking = false;
       // leaveLock ran while `unlocking` was still set, so its own check of a
@@ -572,13 +575,13 @@ class AppState {
     if (inTauri) {
       this.unlocking = true; // the prompt pauses the activity; do not treat the return as "came back"
       try {
-        const r = await this.confirmPerson(on ? "Confirm to turn the lock on" : "Confirm to turn the lock off");
+        const r = await this.confirmPerson(on ? t("Confirm to turn the lock on") : t("Confirm to turn the lock off"));
         if (!r.ok) {
           revert();
           if (r.code === "noDeviceCredential" || r.code === "passcodeNotSet" || r.code === "biometryNotEnrolled") {
-            return "This phone has no screen lock, so the app cannot lock itself and cannot bind the storage key to you. Set one in the system settings first.";
+            return t("This phone has no screen lock, so the app cannot lock itself and cannot bind the storage key to you. Set one in the system settings first.");
           }
-          return r.message ?? `Not confirmed; the lock stays ${on ? "off" : "on"}.`;
+          return r.message ?? (on ? t("Not confirmed; the lock stays off.") : t("Not confirmed; the lock stays on."));
         }
       } finally {
         this.unlocking = false;
@@ -594,9 +597,9 @@ class AppState {
     } catch (e) {
       revert();
       const err = e as ApiError;
-      if (err.code === "no_credential") return "This phone has no screen lock, so the storage key cannot be bound to you.";
-      if (err.code === "auth_required") return "That confirmation is too old now. Try again.";
-      return err.message ?? "The setting could not be saved.";
+      if (err.code === "no_credential") return t("This phone has no screen lock, so the storage key cannot be bound to you.");
+      if (err.code === "auth_required") return t("That confirmation is too old now. Try again.");
+      return err.message ?? t("The setting could not be saved.");
     }
   }
 
@@ -670,7 +673,7 @@ class AppState {
       if (wanted || confirmEach) {
         const bio = await biometricStatus();
         if (wanted === "bio" && !bio.available) {
-          this.allowNote = "This request needs your fingerprint or face, and none is set up on this phone, so it cannot be allowed here. Deny it, or set up biometrics and ask again.";
+          this.allowNote = t("This request needs your fingerprint or face, and none is set up on this phone, so it cannot be allowed here. Deny it, or set up biometrics and ask again.");
           return;
         }
         method = wanted === "bio" || (confirmEach && bio.available) ? "bio" : "pin";
@@ -678,8 +681,8 @@ class AppState {
       if (method) {
         this.unlocking = true; // the prompt pauses the activity; do not treat the return as "came back"
         try {
-          const r = await this.confirmPerson(method === "bio" ? "Confirm to allow with your fingerprint or face" : "Confirm to allow", method === "bio");
-          if (!r.ok) { this.allowNote = r.message ?? "Not confirmed, so nothing was sent."; return; }
+          const r = await this.confirmPerson(method === "bio" ? t("Confirm to allow with your fingerprint or face") : t("Confirm to allow"), method === "bio");
+          if (!r.ok) { this.allowNote = r.message ?? t("Not confirmed, so nothing was sent."); return; }
           await api.approvalVerified(id, method);
         } finally {
           this.unlocking = false;
@@ -744,7 +747,7 @@ class AppState {
   async pasteCode(): Promise<string | null> {
     if (!inTauri) {
       const text = (await navigator.clipboard?.readText().catch(() => "")) ?? "";
-      if (!text.trim()) return "The clipboard is empty.";
+      if (!text.trim()) return t("The clipboard is empty.");
       await this.scanned(text.trim());
       return null;
     }
@@ -755,8 +758,8 @@ class AppState {
       this.screen = { name: "pairConfirm", preview, raw: "" };
       return null;
     } catch (e) {
-      if (e instanceof ApiError && e.code === "clipboard") return e.message;
-      this.fail(e, "The code could not be read.");
+      if (e instanceof ApiError && e.code === "clipboard") return tr(e.message);
+      this.fail(e, t("The code could not be read."));
       return null;
     } finally {
       this.busy = false;
@@ -774,7 +777,7 @@ class AppState {
       this.incomingLink = null;
       this.screen = { name: "pairConfirm", preview, raw };
     } catch (e) {
-      this.fail(e, "The code could not be read.");
+      this.fail(e, t("The code could not be read."));
     } finally {
       this.busy = false;
     }
@@ -785,16 +788,16 @@ class AppState {
     if (!inTauri) {
       const pid = crypto.randomUUID();
       this.modules = [...this.modules, { pid, aid: "mock-key-not-a-real-aid", label, host: preview.hostname, user: preview.user, email: preview.email, paired_at: Math.floor(Date.now() / 1000), last_used: null }];
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid", "515646"), pid };
+      this.screen = { name: "result", outcome: "paired", title: t("Pair this phone"), rows: pairedRows(label, preview.hostname, preview.email || preview.user, "mock-key-not-a-real-aid", "515646"), pid };
       return;
     }
     this.busy = true;
     try {
       const m = await api.pairConfirm(label, this.push.token);
       await this.reloadModules();
-      this.screen = { name: "result", outcome: "paired", title: "Pair this phone", rows: pairedRows(m.label, m.host, m.email || m.user, m.aid, m.pair_code), pid: m.pid };
+      this.screen = { name: "result", outcome: "paired", title: t("Pair this phone"), rows: pairedRows(m.label, m.host, m.email || m.user, m.aid, m.pair_code), pid: m.pid };
     } catch (e) {
-      this.fail(e, "Pairing failed.");
+      this.fail(e, t("Pairing failed."));
     } finally {
       this.busy = false;
     }
@@ -803,7 +806,7 @@ class AppState {
   async refusePairing(preview: PairingPreview) {
     this.incomingLink = null;
     if (inTauri) { try { await api.pairRefuse(this.push.token); } catch { /* best effort */ } await this.reloadModules(); }
-    this.screen = { name: "result", outcome: "denied", title: "Pair this phone", detail: preview.hostname };
+    this.screen = { name: "result", outcome: "denied", title: t("Pair this phone"), detail: preview.hostname };
   }
 
   /** Unpair at the broker and locally. Returns the broker's objection, if any, so the screen can offer a local-only removal. */
@@ -827,22 +830,22 @@ class AppState {
    *  broker cannot be reached. */
   async cancelPairing(pid: string) {
     const m = this.module(pid);
-    const rows: ResultRow[] = m ? [{ label: "Module", value: m.label }] : [];
+    const rows: ResultRow[] = m ? [{ label: t("Module"), value: m.label }] : [];
     if (inTauri) {
       this.busy = true;
       try {
-        try { await api.unpair(pid); } catch { await api.forget(pid); rows.push({ label: "Broker", value: "not reached; the module is gone from this phone only" }); }
+        try { await api.unpair(pid); } catch { await api.forget(pid); rows.push({ label: t("Broker"), value: t("not reached; the module is gone from this phone only") }); }
         await this.reloadModules();
       } catch (e) {
         this.busy = false;
-        this.fail(e, "Could not remove the module.");
+        this.fail(e, t("Could not remove the module."));
         return;
       }
       this.busy = false;
     } else {
       this.modules = this.modules.filter((x) => x.pid !== pid);
     }
-    this.screen = { name: "result", outcome: "unpaired", title: "Pairing cancelled", rows, head: "Pairing cancelled.", body: "This phone dropped its key for the module. Stop the pairing in the Manager too." };
+    this.screen = { name: "result", outcome: "unpaired", title: t("Pairing cancelled"), rows, head: t("Pairing cancelled."), body: t("This phone dropped its key for the module. Stop the pairing in the Manager too.") };
   }
 
   /** Drop the module from this phone only. */
@@ -854,7 +857,7 @@ class AppState {
       await this.reloadModules();
       this.screen = { name: "modules" };
     } catch (e) {
-      this.fail(e, "Could not remove the module.");
+      this.fail(e, t("Could not remove the module."));
     } finally {
       this.busy = false;
     }
@@ -865,7 +868,7 @@ export const app = new AppState();
 
 /** Just the clock, for a row in the journal. */
 export function fmtTime(secs: number): string {
-  return new Date(secs * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return new Date(secs * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** The heading above a run of entries: today, yesterday, or the date. */
@@ -874,26 +877,22 @@ export function dayLabel(secs: number): string {
   const midnight = new Date();
   midnight.setHours(0, 0, 0, 0);
   const days = Math.floor((midnight.getTime() - d.getTime()) / 86_400_000);
-  if (days < 0) return "Today";
-  if (days < 1) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
+  if (days < 0) return t("Today");
+  if (days < 1) return t("Yesterday");
+  return d.toLocaleDateString(locale(), { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 
 export function fmtDate(secs: number): string {
-  return new Date(secs * 1000).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
+  return new Date(secs * 1000).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" });
 }
 export function fmtDateTime(secs: number): string {
   const d = new Date(secs * 1000);
   const today = new Date().toDateString() === d.toDateString();
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return today ? `today, ${time}` : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + ", " + time;
+  const time = d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
+  return today ? t("today, {time}", { time }) : d.toLocaleDateString(locale(), { day: "numeric", month: "short" }) + ", " + time;
 }
 export function shortPid(pid: string): string {
   return pid.slice(0, 4) + "…" + pid.slice(-4);
-}
-export function count(n: number, one: string, many = one + "s"): string {
-  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
-  return `${n < 10 ? words[n] : n} ${n === 1 ? one : many}`;
 }
 /** The periods offered; the module cuts a token at 12 h (FW 1.3, DEV-519). */
 export const PERIODS: { secs: number; label: string }[] = [

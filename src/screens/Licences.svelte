@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app } from "../lib/state.svelte";
+  import { t } from "../lib/i18n.svelte";
   import Masthead from "../lib/Masthead.svelte";
   import Help from "../lib/Help.svelte";
   import { copyText } from "../lib/native";
@@ -63,18 +64,18 @@
 </script>
 
 <div class="screen">
-  <Masthead back={() => app.go({ name: "about" })} backLabel="About" />
+  <Masthead back={() => app.go({ name: "about" })} backLabel={t("About")} />
   <div class="screen-body">
     <div class="page-head">
-      <p class="eyebrow">Open source</p>
+      <p class="eyebrow">{t("Open source")}</p>
       <h1>
-        What this app is built on.
+        {t("What this app is built on.")}
         <Help
-          label="About this list"
+          label={t("About this list")}
           parts={[
-            { term: "What is in it", text: "Every library that ships inside the app: the Rust in its core, the JavaScript in its screens, and the Android and iOS libraries underneath. Not the tools used to build it." },
-            { term: "Why it is here", text: "Most of these licences ask for their notice to travel with the software. Tap a library for its copyright line and the text of its licence." },
-            { term: "Keeping it true", text: "Generated from the build itself by scripts/licences.py, not written by hand, so it cannot drift from what ships." },
+            { term: t("What is in it"), text: t("Every library that ships inside the app: the Rust in its core, the JavaScript in its screens, and the Android and iOS libraries underneath. Not the tools used to build it.") },
+            { term: t("Why it is here"), text: t("Most of these licences ask for their notice to travel with the software. Tap a library for its copyright line and the text of its licence.") },
+            { term: t("Keeping it true"), text: t("Generated from the build itself by scripts/licences.py, not written by hand, so it cannot drift from what ships.") },
           ]}
         />
       </h1>
@@ -82,24 +83,24 @@
 
     {#if data}
       <div class="field">
-        <label for="q">Search</label>
-        <input id="q" type="search" bind:value={q} placeholder="Library, licence, holder" />
+        <label for="q">{t("Search")}</label>
+        <input id="q" type="search" bind:value={q} placeholder={t("Library, licence, holder")} />
       </div>
 
-      <div class="chips" role="group" aria-label="Where it is used">
-        <button aria-pressed={group === "all"} onclick={() => (group = "all")}>All</button>
+      <div class="chips" role="group" aria-label={t("Where it is used")}>
+        <button aria-pressed={group === "all"} onclick={() => (group = "all")}>{t("All")}</button>
         {#each groups as g}
           <button aria-pressed={group === g.id} onclick={() => (group = g.id)}>{g.short} {g.items.length}</button>
         {/each}
       </div>
 
       <div class="card">
-        <div class="card-head"><span>Libraries</span><span class="v">{rows.length}</span></div>
+        <div class="card-head"><span>{t("Libraries")}</span><span class="v">{rows.length}</span></div>
         {#if rows.length}
           <ul class="records">
             {#each rows as item, i (item.group + item.n + item.v)}
               {#if isFirstOfGroup(i)}
-                <li class="group"><div class="daymark"><span>{item.group}</span><span></span></div></li>
+                <li class="group"><div class="daymark"><span>{t(item.group)}</span><span></span></div></li>
               {/if}
               <li>
                 <button class="rowbtn" aria-expanded={!!open[item.n + item.v]} onclick={() => (open = { ...open, [item.n + item.v]: !open[item.n + item.v] })}>
@@ -113,18 +114,18 @@
                   {@const text = textOf(item.l)}
                   <div class="detail">
                     <dl class="status-grid">
-                      <div><dt>Version</dt><dd class="mono">{item.v}</dd></div>
-                      <div><dt>Licence</dt><dd class="mono">{item.l}</dd></div>
-                      <div class="wide"><dt>Copyright</dt><dd>{item.c ?? "not stated in the package"}</dd></div>
-                      {#if item.u}<div class="wide"><dt>Source</dt><dd class="mono">{item.u}</dd></div>{/if}
+                      <div><dt>{t("Version")}</dt><dd class="mono">{item.v}</dd></div>
+                      <div><dt>{t("Licence")}</dt><dd class="mono">{item.l}</dd></div>
+                      <div class="wide"><dt>{t("Copyright")}</dt><dd>{item.c ?? t("not stated in the package")}</dd></div>
+                      {#if item.u}<div class="wide"><dt>{t("Source")}</dt><dd class="mono">{item.u}</dd></div>{/if}
                     </dl>
                     {#if text}
                       <div class="raw">
                         <div class="blob" style="max-height:40vh;overflow:auto;white-space:pre-wrap;word-break:normal">{text.body}</div>
                       </div>
-                      <div class="acts"><span class="kindtag">{text.id}{item.l.includes(" OR ") ? " · one of the choices offered" : ""}</span></div>
+                      <div class="acts"><span class="kindtag">{text.id}{item.l.includes(" OR ") ? " · " + t("one of the choices offered") : ""}</span></div>
                     {:else}
-                      <div class="acts"><span class="kindtag">the text of {item.l} is not carried here; it is published with the project</span></div>
+                      <div class="acts"><span class="kindtag">{t("the text of {licence} is not carried here; it is published with the project", { licence: item.l })}</span></div>
                     {/if}
                   </div>
                 {/if}
@@ -132,15 +133,15 @@
             {/each}
           </ul>
         {:else}
-          <div class="empty">Nothing matches.</div>
+          <div class="empty">{t("Nothing matches.")}</div>
         {/if}
         <div class="card-foot">
-          <span>collected {data.generated}</span>
-          <button class="button quiet small" onclick={copyAll}>{copied ? "Copied" : "Copy all"}</button>
+          <span>{t("collected {date}", { date: data.generated })}</span>
+          <button class="button quiet small" onclick={copyAll}>{copied ? t("Copied") : t("Copy all")}</button>
         </div>
       </div>
     {:else}
-      <div class="card"><div class="empty">Reading the list…</div></div>
+      <div class="card"><div class="empty">{t("Reading the list…")}</div></div>
     {/if}
   </div>
 </div>

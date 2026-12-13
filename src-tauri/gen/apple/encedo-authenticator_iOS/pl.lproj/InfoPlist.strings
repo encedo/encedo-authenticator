@@ -1,0 +1,4 @@
+/* The camera: the scanner reads the Manager's pairing code. */
+"NSCameraUsageDescription" = "Encedo HEM Authenticator odczytuje kod parowania, który pokazuje Encedo Manager.";
+/* Face ID: the app lock. */
+"NSFaceIDUsageDescription" = "Encedo HEM Authenticator pyta, kim jesteś, zanim odpowie modułowi.";

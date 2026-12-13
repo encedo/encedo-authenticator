@@ -1,12 +1,13 @@
 <script lang="ts">
   import { app, fmtDate, fmtDateTime } from "../lib/state.svelte";
+  import { LANGUAGES, t, tn, tr } from "../lib/i18n.svelte";
   import { demoScopes, scopeTitle } from "../lib/mock";
   import Masthead from "../lib/Masthead.svelte";
   import Switch from "../lib/Switch.svelte";
   import Help from "../lib/Help.svelte";
   import { onMount } from "svelte";
   import { api } from "../lib/api";
-  import { copyText, inTauri } from "../lib/native";
+  import { copyText, inTauri, IOS } from "../lib/native";
 
   let copied = $state(false);
   let lockNote = $state<string | null>(null);
@@ -26,13 +27,13 @@
     lockNote = await app.setBiometricLock(false);
   }
   // DEV-512: where the storage key really is, as the key itself says.
-  const levelWord: Record<string, string> = { sb: "StrongBox", tee: "TEE", sw: "software", kc: "Keychain" };
-  const levelText: Record<string, string> = {
-    sb: "In a separate secure element (StrongBox), not only in the processor's secure world.",
-    tee: "In the processor's secure world (TEE).",
-    sw: "In software: this phone keeps it without secure hardware.",
-    kc: "In the iOS Keychain, on this device only; it is not a Secure Enclave key.",
-  };
+  const levelWord: Record<string, string> = $derived({ sb: "StrongBox", tee: "TEE", sw: t("software"), kc: "Keychain" });
+  const levelText: Record<string, string> = $derived({
+    sb: t("In a separate secure element (StrongBox), not only in the processor's secure world."),
+    tee: t("In the processor's secure world (TEE)."),
+    sw: t("In software: this phone keeps it without secure hardware."),
+    kc: t("In the iOS Keychain, on this device only; it is not a Secure Enclave key."),
+  });
   // The update screens cannot be reached without publishing a release, so a
   // development build can pretend Play said something.
   let isDev = $state(false);
@@ -66,15 +67,15 @@
   }
   // Android opens a window after one confirmation; iOS asks on every use.
   const window = $derived(
-    app.storeStatus?.window_seconds ? `for ${app.storeStatus.window_seconds} s after your confirmation` : "only when you confirm, every time",
+    app.storeStatus?.window_seconds ? t("for {s} s after your confirmation", { s: app.storeStatus.window_seconds }) : t("only when you confirm, every time"),
   );
-  const themes: { id: "light" | "dark" | "system"; label: string }[] = [
-    { id: "light", label: "Light" },
-    { id: "dark", label: "Dark" },
-    { id: "system", label: "System" },
-  ];
+  const themes: { id: "light" | "dark" | "system"; label: string }[] = $derived([
+    { id: "light", label: t("Light") },
+    { id: "dark", label: t("Dark") },
+    { id: "system", label: t("System") },
+  ]);
   const heading = $derived(
-    app.settings.biometric_lock ? "This phone asks who you are before it responds." : "This phone responds without asking who you are.",
+    app.settings.biometric_lock ? t("This phone asks who you are before it responds.") : t("This phone responds without asking who you are."),
   );
 </script>
 
@@ -82,113 +83,123 @@
   <Masthead />
   <div class="screen-body">
     <div class="page-head">
-      <p class="eyebrow">Settings</p>
+      <p class="eyebrow">{t("Settings")}</p>
       <h1>
         {heading}
         <Help
-          label="About the lock"
+          label={t("About the lock")}
           parts={[
-            { term: "What the lock decides", text: "Keys stay in the secure element either way. The lock decides who may press Allow." },
-            { term: "No screen lock on the phone", text: "Then the app cannot lock itself. Set one in the system settings first." },
-            ...(lockNote ? [{ term: "Just now", text: lockNote }] : []),
+            { term: t("What the lock decides"), text: t("Keys stay in the secure element either way. The lock decides who may press Allow.") },
+            { term: t("No screen lock on the phone"), text: t("Then the app cannot lock itself. Set one in the system settings first.") },
+            ...(lockNote ? [{ term: t("Just now"), text: lockNote }] : []),
           ]}
         />
       </h1>
     </div>
     <div>
-      <Switch label="Lock with biometrics" hint="On launch, and it binds the storage key to you" bind:checked={app.settings.biometric_lock} onchange={lockSwitched} />
+      <Switch label={t("Lock with biometrics")} hint={t("On launch, and it binds the storage key to you")} bind:checked={app.settings.biometric_lock} onchange={lockSwitched} />
       {#if confirmOff}
         <div class="card exposed">
-          <div class="card-head"><span>Turn the lock off?</span></div>
-          <div class="status-note">The lock is on by default because it is what makes an Allow yours: without it, anyone holding this phone unlocked can approve a request, and every response tells the module that nobody was verified. The storage key stops being bound to you as well.</div>
+          <div class="card-head"><span>{t("Turn the lock off?")}</span></div>
+          <div class="status-note">{t("The lock is on by default because it is what makes an Allow yours: without it, anyone holding this phone unlocked can approve a request, and every response tells the module that nobody was verified. The storage key stops being bound to you as well.")}</div>
           <div class="card-foot">
-            <button class="button quiet small" onclick={() => (confirmOff = false)}>Keep it on</button>
-            <button class="button exposed small" onclick={turnLockOff}>Turn it off</button>
+            <button class="button quiet small" onclick={() => (confirmOff = false)}>{t("Keep it on")}</button>
+            <button class="button exposed small" onclick={turnLockOff}>{t("Turn it off")}</button>
           </div>
         </div>
       {/if}
-      <Switch label="Lock when in background" hint="Ask again after switching apps, or after 5 min untouched" bind:checked={app.settings.lock_on_background} onchange={() => app.saveSettings()} />
+      <Switch label={t("Lock when in background")} hint={t("Ask again after switching apps, or after 5 min untouched")} bind:checked={app.settings.lock_on_background} onchange={() => app.saveSettings()} />
       {#if app.settings.biometric_lock}
-        <Switch label="Confirm every Allow" hint="Ask for your fingerprint again before a response is sent; the PIN only on a phone without one" bind:checked={app.settings.confirm_each_allow} onchange={() => app.saveSettings()} />
+        <Switch label={t("Confirm every Allow")} hint={t("Ask for your fingerprint again before a response is sent; the PIN only on a phone without one")} bind:checked={app.settings.confirm_each_allow} onchange={() => app.saveSettings()} />
       {/if}
-      {#if isDev}
-        <Switch label="Allow screenshots" hint="Development build only: screenshots, and the app's picture in recent apps. A release never allows them." checked={app.allowCapture} onchange={() => app.setAllowCapture(!app.allowCapture)} />
+      <!-- Android only: iOS has no way to refuse a screenshot, so there is nothing to switch. -->
+      {#if !IOS}
+        <Switch label={t("Allow screenshots")} hint={t("Off by default: a screenshot, a screen recording and the app's picture in recent apps show what is on screen, requests included.")} checked={app.allowCapture} onchange={() => app.setAllowCapture(!app.allowCapture)} />
       {/if}
     </div>
     <div class="field">
-      <span class="label">Appearance</span>
-      <div class="segmented" role="group" aria-label="Appearance">
-        {#each themes as t}
-          <button aria-pressed={app.settings.theme === t.id} onclick={() => { app.settings.theme = t.id; void app.saveSettings(); }}>{t.label}</button>
+      <span class="label">{t("Appearance")}</span>
+      <div class="segmented" role="group" aria-label={t("Appearance")}>
+        {#each themes as th}
+          <button aria-pressed={app.settings.theme === th.id} onclick={() => { app.settings.theme = th.id; void app.saveSettings(); }}>{th.label}</button>
         {/each}
       </div>
-      <span class="hint">System follows the phone, and is what this app starts with.</span>
+      <span class="hint">{t("System follows the phone, and is what this app starts with.")}</span>
+    </div>
+    <div class="field">
+      <span class="label">{t("Language")}</span>
+      <div class="segmented" role="group" aria-label={t("Language")}>
+        {#each LANGUAGES as l}
+          <button aria-pressed={(app.settings.language ?? "auto") === l.id} onclick={() => { app.settings.language = l.id; void app.saveSettings(); }}>{l.id === "auto" ? t(l.label) : l.label}</button>
+        {/each}
+      </div>
+      <span class="hint">{t("Automatic follows the phone: Polish when the phone is in Polish, English otherwise.")}</span>
     </div>
 
     {#if inTauri}
       <div class="card" class:exposed={app.storeStatus ? !app.storeStatus.bound_to_user : false}>
         <div class="card-head">
-          <span>Storage key
+          <span>{t("Storage key")}
             <Help
-              label="About the storage key"
+              label={t("About the storage key")}
               parts={[
-                { term: "What it protects", text: "One key encrypts everything this phone keeps: the private key of every paired module, the history, the push token." },
-                { term: "Bound to you", text: `The secure hardware releases that key ${window}. Someone in full control of this phone can ask for it as this app, but not without you.` },
-                { term: "Not bound", text: "The key is released to the app whenever it runs, so anything running with the app's rights can read the storage." },
-                { term: "What it cannot do", text: "While the app is open and unlocked, the key is in its memory. A phone taken over at that moment is a phone taken over." },
-                { term: "Where it lives", text: levelText[app.storeStatus?.level ?? ""] ?? "The system does not say." },
+                { term: t("What it protects"), text: t("One key encrypts everything this phone keeps: the private key of every paired module, the history, the push token.") },
+                { term: t("Bound to you"), text: t("The secure hardware releases that key {when}. Someone in full control of this phone can ask for it as this app, but not without you.", { when: window }) },
+                { term: t("Not bound"), text: t("The key is released to the app whenever it runs, so anything running with the app's rights can read the storage.") },
+                { term: t("What it cannot do"), text: t("While the app is open and unlocked, the key is in its memory. A phone taken over at that moment is a phone taken over.") },
+                { term: t("Where it lives"), text: levelText[app.storeStatus?.level ?? ""] ?? t("The system does not say.") },
               ]}
             />
           </span>
-          <span class="v" class:safe={!!app.storeStatus?.bound_to_user}>{app.storeStatus?.bound_to_user ? "bound to you" : "not bound"}</span>
+          <span class="v" class:safe={!!app.storeStatus?.bound_to_user}>{app.storeStatus?.bound_to_user ? t("bound to you") : t("not bound")}</span>
         </div>
         <dl class="status-grid">
-          <div><dt>Released after</dt><dd>{app.storeStatus?.bound_to_user ? window : "nothing; whenever the app runs"}</dd></div>
-          <div><dt>Key is in</dt><dd class:risk={app.storeStatus?.level === "sw"}>{levelWord[app.storeStatus?.level ?? ""] ?? "unknown"}</dd></div>
-          <div><dt>Screen lock</dt><dd class:risk={app.storeStatus ? !app.storeStatus.credential : false}>{app.storeStatus?.credential ? "set on this phone" : "none, so the key cannot be bound"}</dd></div>
-          <div><dt>While locked</dt><dd>nothing is decrypted</dd></div>
+          <div><dt>{t("Released after")}</dt><dd>{app.storeStatus?.bound_to_user ? window : t("nothing; whenever the app runs")}</dd></div>
+          <div><dt>{t("Key is in")}</dt><dd class:risk={app.storeStatus?.level === "sw"}>{levelWord[app.storeStatus?.level ?? ""] ?? t("unknown")}</dd></div>
+          <div><dt>{t("Screen lock")}</dt><dd class:risk={app.storeStatus ? !app.storeStatus.credential : false}>{app.storeStatus?.credential ? t("set on this phone") : t("none, so the key cannot be bound")}</dd></div>
+          <div><dt>{t("While locked")}</dt><dd>{t("nothing is decrypted")}</dd></div>
         </dl>
         {#if app.storeStatus && !app.storeStatus.bound_to_user && app.storeStatus.credential}
-          <div class="status-note">Turn the lock on above to bind the key to you.</div>
+          <div class="status-note">{t("Turn the lock on above to bind the key to you.")}</div>
         {/if}
       </div>
     {/if}
     <div class="card" class:exposed={inTauri && !pushSafe && app.push.status !== "pending"}>
       <div class="card-head">
-        <span>Notifications
+        <span>{t("Notifications")}
           <Help
-            label="About notifications"
+            label={t("About notifications")}
             parts={[
-              { term: "What they are for", text: "When a module asks for something, the broker wakes this phone through Google's push service. Without it, a request is only seen while the app is open." },
-              { term: "The token", text: "The address the push service gives this phone. Every module you pair gets it, and the service changes it now and then; this app then hands the new one to every module." },
-              { term: "Needs attention", text: "A module still has an old token, so its requests do not wake this phone. The broker cannot take a new token yet; pairing that module again fixes it." },
+              { term: t("What they are for"), text: t("When a module asks for something, the broker wakes this phone through Google's push service. Without it, a request is only seen while the app is open.") },
+              { term: t("The token"), text: t("The address the push service gives this phone. Every module you pair gets it, and the service changes it now and then; this app then hands the new one to every module.") },
+              { term: t("Needs attention"), text: t("A module still has an old token, so its requests do not wake this phone. The broker cannot take a new token yet; pairing that module again fixes it.") },
             ]}
           />
         </span>
-        <span class="v" class:safe={pushSafe}>{pushWord}</span>
+        <span class="v" class:safe={pushSafe}>{t(pushWord)}</span>
       </div>
       <dl class="status-grid">
-        <div><dt>Permission</dt><dd class:risk={pushOff}>{app.push.permission === "granted" ? "allowed" : pushOff ? "not allowed" : inTauri ? "not asked yet" : "n/a"}</dd></div>
-        <div><dt>Last arrived</dt><dd>{app.pushStatus?.last_push ? fmtDateTime(app.pushStatus.last_push) : "nothing yet"}</dd></div>
+        <div><dt>{t("Permission")}</dt><dd class:risk={pushOff}>{app.push.permission === "granted" ? t("allowed") : pushOff ? t("not allowed") : inTauri ? t("not asked yet") : "n/a"}</dd></div>
+        <div><dt>{t("Last arrived")}</dt><dd>{app.pushStatus?.last_push ? fmtDateTime(app.pushStatus.last_push) : t("nothing yet")}</dd></div>
         <div>
-          <dt class="between"><span>Token</span>{#if app.push.token}<button class="copy" class:done={copied} onclick={copyToken}>{copied ? "Copied" : "Copy"}</button>{/if}</dt>
-          <dd class:risk={pushBroken}>{app.push.token ? (app.pushStatus?.token_at ? `since ${fmtDate(app.pushStatus.token_at)}` : "issued") : (app.push.error ? "none" : "—")}</dd>
+          <dt class="between"><span>{t("Token")}</span>{#if app.push.token}<button class="copy" class:done={copied} onclick={copyToken}>{copied ? t("Copied") : t("Copy")}</button>{/if}</dt>
+          <dd class:risk={pushBroken}>{app.push.token ? (app.pushStatus?.token_at ? t("since {date}", { date: fmtDate(app.pushStatus.token_at) }) : t("issued")) : (app.push.error ? t("none") : "—")}</dd>
         </div>
-        <div><dt>Modules</dt><dd class:risk={behind.length > 0}>{app.pushStatus?.modules.length ? `${app.pushStatus.modules.length - behind.length} of ${app.pushStatus.modules.length} have it` : "none paired"}</dd></div>
+        <div><dt>{t("Modules")}</dt><dd class:risk={behind.length > 0}>{app.pushStatus?.modules.length ? t("{n} of {all} have it", { n: app.pushStatus.modules.length - behind.length, all: app.pushStatus.modules.length }) : t("none paired")}</dd></div>
       </dl>
       {#if pushOff}
-        <div class="status-note">Notifications are off for this app in the phone's settings, so requests only show while it is open.</div>
+        <div class="status-note">{t("Notifications are off for this app in the phone's settings, so requests only show while it is open.")}</div>
       {:else if pushBroken && app.push.error}
-        <div class="status-note">{app.push.error}</div>
+        <div class="status-note">{tr(app.push.error)}</div>
       {:else if behind.length}
-        <div class="status-note">{behind.map((m) => m.label).join(", ")} {behind.length === 1 ? "still has" : "still have"} this phone's old token, so {behind.length === 1 ? "its" : "their"} requests only show while the app is open. Pairing again fixes it until the broker can take a new token.</div>
+        <div class="status-note">{tn(behind.length, "{names} still has this phone's old token, so its requests only show while the app is open. Pairing again fixes it until the broker can take a new token.", "{names} still have this phone's old token, so their requests only show while the app is open. Pairing again fixes it until the broker can take a new token.", { names: behind.map((m) => m.label).join(", ") })}</div>
       {/if}
       {#if inTauri && app.push.permission !== "granted"}
-        <div class="card-foot"><span>the system asks once</span><button class="button quiet small" onclick={() => app.askPushPermission()}>Allow notifications</button></div>
+        <div class="card-foot"><span>{t("the system asks once")}</span><button class="button quiet small" onclick={() => app.askPushPermission()}>{t("Allow notifications")}</button></div>
       {:else if pushBroken}
-        <div class="card-foot"><span>ask the system for a token again</span><button class="button quiet small" disabled={retrying} onclick={retryPush}>{retrying ? "Asking…" : "Try again"}</button></div>
+        <div class="card-foot"><span>{t("ask the system for a token again")}</span><button class="button quiet small" disabled={retrying} onclick={retryPush}>{retrying ? t("Asking…") : t("Try again")}</button></div>
       {:else if behind.length}
-        <div class="card-foot"><span>offer the token again</span><button class="button quiet small" disabled={retrying} onclick={retryToken}>{retrying ? "Asking…" : "Try again"}</button></div>
+        <div class="card-foot"><span>{t("offer the token again")}</span><button class="button quiet small" disabled={retrying} onclick={retryToken}>{retrying ? t("Asking…") : t("Try again")}</button></div>
       {/if}
     </div>
 
@@ -225,6 +236,6 @@
       </div>
     {/if}
 
-    <button class="button plain" onclick={() => app.go({ name: "about" })}>About this app</button>
+    <button class="button plain" onclick={() => app.go({ name: "about" })}>{t("About this app")}</button>
   </div>
 </div>

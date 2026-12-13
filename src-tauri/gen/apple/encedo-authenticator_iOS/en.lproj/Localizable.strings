@@ -1,0 +1,4 @@
+/* Keychain prompt for the storage key */
+"Confirm it is you to open your modules" = "Confirm it is you to open your modules";
+/* Cancel on the passcode prompt */
+"Cancel" = "Cancel";

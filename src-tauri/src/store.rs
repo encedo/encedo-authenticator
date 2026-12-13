@@ -354,11 +354,18 @@ pub struct Settings {
     /// DEV-512: ask for biometrics or the PIN again on every Allow.
     #[serde(default)]
     pub confirm_each_allow: bool,
+    /// The interface language: "auto" follows the phone, or "en" / "pl".
+    #[serde(default = "auto_language")]
+    pub language: String,
+}
+
+fn auto_language() -> String {
+    "auto".into()
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { biometric_lock: true, lock_on_background: true, theme: "system".into(), onboarded: false, confirm_each_allow: false }
+        Self { biometric_lock: true, lock_on_background: true, theme: "system".into(), onboarded: false, confirm_each_allow: false, language: auto_language() }
     }
 }
 

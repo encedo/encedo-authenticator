@@ -41,7 +41,7 @@ export interface TestPush { pid: string; module: string; code: string; sent_at: 
 export interface PushStatus { token_at: number | null; modules: PushModule[]; last_push: number | null }
 export interface AuditHealth { entries: number; pruned: number; broken_at: string | null }
 export interface AnswerView { outcome: Outcome; title: string; detail: string }
-export interface Settings { biometric_lock: boolean; lock_on_background: boolean; theme: "system" | "light" | "dark"; onboarded: boolean; /** DEV-512: ask again on every Allow. */ confirm_each_allow: boolean }
+export interface Settings { biometric_lock: boolean; lock_on_background: boolean; theme: "system" | "light" | "dark"; onboarded: boolean; /** DEV-512: ask again on every Allow. */ confirm_each_allow: boolean; /** "auto" follows the phone. */ language: "auto" | "en" | "pl" }
 export interface AppInfo { version: string; platform: string; broker: string }
 /** Whether this build may still be used, as Play sees it. */
 export type UpdateLevel = "none" | "recommended" | "critical";

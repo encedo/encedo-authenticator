@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { app, PERIODS, fmtPeriod, shortPid } from "../lib/state.svelte";
+  import { t, tn, tr } from "../lib/i18n.svelte";
   import Masthead from "../lib/Masthead.svelte";
   import Switch from "../lib/Switch.svelte";
 
@@ -16,8 +17,8 @@
 
   onMount(() => {
     if (req) { writable = req.writable_default; total = Math.max(1, req.exp - now); }
-    const t = setInterval(() => (now = Math.floor(Date.now() / 1000)), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => (now = Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(timer);
   });
 
   const left = $derived(req ? Math.max(0, req.exp - now) : 0);
@@ -41,20 +42,20 @@
     if (!req) return [] as Cell[];
     const out: Cell[] = [];
     // DEV-512: the requester's own words, plain text, not verified
-    if (req.note) out.push({ dt: "Requester's note · not verified", dd: req.note, wide: true, truncate: true });
+    if (req.note) out.push({ dt: t("Requester's note · not verified"), dd: req.note, wide: true, truncate: true });
     // DEV-511: what the requester demands for Allow (ctx)
-    if (req.uv) out.push({ dt: "Allow needs", dd: req.uv === "bio" ? "Your fingerprint or face, not the PIN" : "Your confirmation on this phone", wide: true });
+    if (req.uv) out.push({ dt: t("Allow needs"), dd: req.uv === "bio" ? t("Your fingerprint or face, not the PIN") : t("Your confirmation on this phone"), wide: true });
     // one row for the module: its host, and the name only when it says something else
     const label = req.module_label || shortPid(req.pid);
-    if (label !== req.host) out.push({ dt: "Module", dd: label, wide: true });
-    out.push({ dt: "Host", dd: req.host, mono: true, wide: true });
+    if (label !== req.host) out.push({ dt: t("Module"), dd: label, wide: true });
+    out.push({ dt: t("Host"), dd: req.host, mono: true, wide: true });
     if (req.issuer) {
-      out.push({ dt: "Asked from", dd: `${req.issuer.city}, ${req.issuer.country}` });
-      out.push({ dt: "Address", dd: req.issuer.ip, mono: true });
+      out.push({ dt: t("Asked from"), dd: `${req.issuer.city}, ${req.issuer.country}` });
+      out.push({ dt: t("Address"), dd: req.issuer.ip, mono: true });
     }
     return laid(out);
   });
-  const more = $derived(req ? laid(req.details.map((d) => ({ dt: d.label, dd: d.value, mono: d.mono, wide: d.mono }))) : []);
+  const more = $derived(req ? laid(req.details.map((d) => ({ dt: tr(d.label), dd: tr(d.value), mono: d.mono, wide: d.mono }))) : []);
   // browser previews only: ?open opens the details, ?off=<i> leaves value i out
   const demo = typeof location !== "undefined" && !("__TAURI_INTERNALS__" in globalThis) ? new URLSearchParams(location.search) : null;
   let showMore = $state(!!demo?.has("open"));
@@ -75,7 +76,7 @@
   // svelte-ignore state_referenced_locally
   let keep = $state<boolean[]>((app.request(id)?.details ?? []).filter((d) => d.mono).map((_, i) => demo?.get("off") !== String(i)));
   const kept = $derived(items.filter((_, i) => keep[i] !== false).length);
-  const headTitle = $derived(items.length > 1 ? `${items[0].title} + ${items.length - 1} more` : req?.title ?? "");
+  const headTitle = $derived(items.length > 1 ? t("{first} + {n} more", { first: tr(items[0].title), n: items.length - 1 }) : tr(req?.title));
 
   // a note longer than its line: Show opens the row to the whole text
   let noteOpen = $state(false);
@@ -97,11 +98,11 @@
   const periodLabel = $derived(fmtPeriod(period));
   const driveKept = $derived(!items.length || items.some((it, i) => keep[i] !== false && it.value.startsWith("storage:")));
   const allowLabel = $derived(
-    !req ? "" : items.length && kept < items.length ? `Allow ${kept} of ${items.length} for ${periodLabel}`
-      : req.ask_writable ? `Allow ${writable ? "read-write" : "read-only"} for ${periodLabel}`
+    !req ? "" : items.length && kept < items.length ? t("Allow {kept} of {all} for {period}", { kept, all: items.length, period: periodLabel })
+      : req.ask_writable ? (writable ? t("Allow read-write for {period}", { period: periodLabel }) : t("Allow read-only for {period}", { period: periodLabel }))
       // a drive asked read-only: no switch (the phone only narrows), and the button says so
-      : /(^|\s)storage:disk[^\s#]*/.test(req.scope) && req.ask_period ? `Allow read-only for ${periodLabel}`
-      : req.ask_period ? `Allow for ${periodLabel}` : "Allow",
+      : /(^|\s)storage:disk[^\s#]*/.test(req.scope) && req.ask_period ? t("Allow read-only for {period}", { period: periodLabel })
+      : req.ask_period ? t("Allow for {period}", { period: periodLabel }) : t("Allow"),
   );
 </script>
 
@@ -110,21 +111,21 @@
   {#if req}
     <div class="screen-body">
       <div class="page-head">
-        <p class="eyebrow">Access request · scope verified</p>
-        <h1>Incoming access request.</h1>
+        <p class="eyebrow">{t("Access request · scope verified")}</p>
+        <h1>{t("Incoming access request.")}</h1>
         <div class="countdown" class:low={left <= 20}>
           <span class="bar"><i style="width:{pct}%"></i></span>
-          <span>{left}s left</span>
+          <span>{t("{s}s left", { s: left })}</span>
         </div>
       </div>
 
       <div class="card asking">
-        <div class="card-head"><span>scope</span><span class="v truncate">{headTitle}</span></div>
+        <div class="card-head"><span>{t("scope")}</span><span class="v truncate">{headTitle}</span></div>
         <dl class="status-grid laid">
           {#each cells as c}
             {#if c.truncate}
               <div class:wide={c.wide}>
-                <dt class="between"><span>{c.dt}</span>{#if noteCut}<button class="copy" aria-expanded={noteOpen} onclick={() => (noteOpen = !noteOpen)}>{noteOpen ? "Hide" : "Show"}</button>{/if}</dt>
+                <dt class="between"><span>{c.dt}</span>{#if noteCut}<button class="copy" aria-expanded={noteOpen} onclick={() => (noteOpen = !noteOpen)}>{noteOpen ? t("Hide") : t("Show")}</button>{/if}</dt>
                 <dd class:truncate={!noteOpen} use:measure>{c.dd}</dd>
               </div>
             {:else}
@@ -140,21 +141,21 @@
         {#if showMore && items.length}
           <div class="scope-list opened">
             {#each items as it, i}
-              <Switch label={it.title} hint={it.sub || undefined} bind:checked={keep[i]} />
+              <Switch label={tr(it.title)} hint={it.sub || undefined} bind:checked={keep[i]} />
             {/each}
           </div>
         {/if}
         {#if items.length}
-          <div class="card-foot"><span>{kept === items.length ? `${items.length} scopes` : `${kept} of ${items.length} scopes`}</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Hide" : "Show"}</button></div>
+          <div class="card-foot"><span>{kept === items.length ? tn(items.length, "{n} scope", "{n} scopes") : tn(items.length, "{kept} of {n} scope", "{kept} of {n} scopes", { kept })}</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? t("Hide") : t("Show")}</button></div>
         {:else if more.length}
-          <div class="card-foot"><span>{more.length} {more.length === 1 ? "detail" : "details"} of the scope</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? "Hide" : "Show"}</button></div>
+          <div class="card-foot"><span>{tn(more.length, "{n} detail of the scope", "{n} details of the scope")}</span><button class="button quiet small" aria-expanded={showMore} onclick={() => (showMore = !showMore)}>{showMore ? t("Hide") : t("Show")}</button></div>
         {/if}
       </div>
 
       {#if req.ask_period}
         <div class="field">
-          <span class="label">For how long</span>
-          <div class="segmented" role="group" aria-label="Access period">
+          <span class="label">{t("For how long")}</span>
+          <div class="segmented" role="group" aria-label={t("Access period")}>
             {#each periods as p}
               <button aria-pressed={period === p.secs} onclick={() => (period = p.secs)}>{p.label}</button>
             {/each}
@@ -163,25 +164,25 @@
       {/if}
       {#if req.ask_writable && driveKept}
         <div>
-          <Switch label="Allow writing" hint={writable ? "While unlocked, the contents are as safe as the host" : "Read-only: the host may read the drive, not change it"} bind:checked={writable} />
+          <Switch label={t("Allow writing")} hint={writable ? t("While unlocked, the contents are as safe as the host") : t("Read-only: the host may read the drive, not change it")} bind:checked={writable} />
         </div>
       {/if}
       {#if app.allowNote}
-        <div class="status-note">{app.allowNote}</div>
+        <div class="status-note">{tr(app.allowNote)}</div>
       {/if}
     </div>
     <div class="screen-actions row">
-      <button class="button exposed" disabled={app.busy} onclick={() => app.resolve(id, false, period, writable)}>Deny</button>
-      <button class="button" disabled={app.busy || (items.length > 0 && kept === 0)} onclick={() => app.resolve(id, true, period, writable && driveKept, items.length && kept < items.length ? items.filter((_, i) => keep[i] !== false).map((it) => it.value) : undefined)}>{app.busy ? "Sending…" : allowLabel}</button>
+      <button class="button exposed" disabled={app.busy} onclick={() => app.resolve(id, false, period, writable)}>{t("Deny")}</button>
+      <button class="button" disabled={app.busy || (items.length > 0 && kept === 0)} onclick={() => app.resolve(id, true, period, writable && driveKept, items.length && kept < items.length ? items.filter((_, i) => keep[i] !== false).map((it) => it.value) : undefined)}>{app.busy ? t("Sending…") : allowLabel}</button>
     </div>
   {:else}
     <div class="screen-body">
       <div class="page-head">
-        <p class="eyebrow muted">Access request</p>
-        <h1>This request already has a response.</h1>
-        <p>Another phone responded first, or the module stopped waiting.</p>
+        <p class="eyebrow muted">{t("Access request")}</p>
+        <h1>{t("This request already has a response.")}</h1>
+        <p>{t("Another phone responded first, or the module stopped waiting.")}</p>
       </div>
     </div>
-    <div class="screen-actions"><button class="button plain" onclick={() => app.go({ name: "home" })}>Back</button></div>
+    <div class="screen-actions"><button class="button plain" onclick={() => app.go({ name: "home" })}>{t("Back")}</button></div>
   {/if}
 </div>

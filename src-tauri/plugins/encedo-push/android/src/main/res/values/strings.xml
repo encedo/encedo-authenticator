@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notification channel, as Android's settings list it. -->
+    <string name="encedo_push_channel_name">Access requests</string>
+    <string name="encedo_push_channel_description">A module asks this phone to allow or deny an operation</string>
+</resources>

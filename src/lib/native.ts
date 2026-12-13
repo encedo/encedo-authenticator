@@ -1,9 +1,10 @@
 // Native plugin access, in one place, with browser fallbacks so the mockup
 // still runs in a plain tab. Keys and the protocol stay in Rust; this module
 // only moves display data and a push token.
+import { t } from "./i18n.svelte";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
-const IOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
+export const IOS = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 /** A line in logcat from the webview (no-op in a browser). */
 export function trace(msg: string) {
@@ -118,7 +119,7 @@ export async function biometricAuth(reason: string, biometricOnly = false): Prom
   }
   try {
     const b = await import("@tauri-apps/plugin-biometric");
-    await b.authenticate(reason, { allowDeviceCredential: !biometricOnly, title: "Encedo HEM Authenticator", cancelTitle: "Cancel", confirmationRequired: false });
+    await b.authenticate(reason, { allowDeviceCredential: !biometricOnly, title: "Encedo HEM Authenticator", cancelTitle: t("Cancel"), confirmationRequired: false });
     return { ok: true };
   } catch (e) {
     const err = e as { code?: string; message?: string } | string;
@@ -189,7 +190,7 @@ export async function pushToken(): Promise<PushState> {
     const msg = errText(e);
     // A build without the push entitlement: the system never hands out an APNs token.
     if (/aps-environment|entitlement/i.test(msg)) {
-      return { status: "unavailable", error: "This build is not allowed push by Apple (no aps-environment entitlement). Requests still arrive while the app is open.", permission };
+      return { status: "unavailable", error: t("This build is not allowed push by Apple (no aps-environment entitlement). Requests still arrive while the app is open."), permission };
     }
     return { status: "error", error: msg, permission };
   }

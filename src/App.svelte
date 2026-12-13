@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from "./lib/state.svelte";
+  import { t } from "./lib/i18n.svelte";
   import Nav from "./lib/Nav.svelte";
   import Welcome from "./screens/Welcome.svelte";
   import Lock from "./screens/Lock.svelte";
@@ -21,7 +22,7 @@
 </script>
 
 {#if !app.ready}
-  <div class="screen"><div class="screen-body centered"><p class="eyebrow muted">Opening</p></div></div>
+  <div class="screen"><div class="screen-body centered"><p class="eyebrow muted">{t("Opening")}</p></div></div>
 {:else if app.update?.level === "critical"}
   <!-- Nothing else is reachable while a release nobody may skip is waiting. -->
   <UpdateScreen />

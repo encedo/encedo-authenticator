@@ -21,6 +21,8 @@ from PIL import Image
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5181/"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "screens.html"
+# SCREENS_LANG=pl: the screens in Polish (`&lang=` in src/lib/demo.ts)
+LANG = os.environ.get("SCREENS_LANG", "")
 WIDTH, TALL, NORMAL = 384, 1500, 860
 
 # (group, query, title, what to look at) - the number is the position
@@ -75,7 +77,7 @@ LONG = {"settings", "licences", "history", "module-history", "about", "module"}
 
 def shot(query: str, theme: str, tmp: str) -> str:
     q = query.split("&", 1)
-    url = f"{BASE}?demo={q[0]}&theme={theme}" + (f"&{q[1]}" if len(q) > 1 else "")
+    url = f"{BASE}?demo={q[0]}&theme={theme}" + (f"&{q[1]}" if len(q) > 1 else "") + (f"&lang={LANG}" if LANG else "")
     height = TALL if q[0] in LONG else NORMAL
     out = os.path.join(tmp, f"{q[0].replace(':', '_')}-{len(query)}-{theme}.png")
     subprocess.run(["chromium-browser", "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",

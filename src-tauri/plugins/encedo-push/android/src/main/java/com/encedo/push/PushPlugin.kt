@@ -89,9 +89,11 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = activity.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) != null) return
-        val ch = NotificationChannel(CHANNEL, "Access requests", NotificationManager.IMPORTANCE_HIGH)
-        ch.description = "A module asks this phone to allow or deny an operation"
+        // Created again on every start: for a channel that exists this only renames
+        // it, so its name follows the phone's language (values-pl). The person's own
+        // choices for it (sound, importance) stay as they set them.
+        val ch = NotificationChannel(CHANNEL, activity.getString(R.string.encedo_push_channel_name), NotificationManager.IMPORTANCE_HIGH)
+        ch.description = activity.getString(R.string.encedo_push_channel_description)
         nm.createNotificationChannel(ch)
     }
 
@@ -151,14 +153,15 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
         }
     }
 
-    /** The webview says whether the lock is on (then cover while away) and, in a
-     *  development build only, whether screenshots are allowed for testing. */
+    /** The webview says whether the lock is on (then cover while away) and whether
+     *  the person allowed screenshots (Settings, off by default; owner, 2026-12-13:
+     *  in release builds too, no longer only in .dev). */
     @Command
     fun setPrivacy(invoke: Invoke) {
         val args = invoke.parseArgs(PrivacyArgs::class.java)
         coverOnPause = args.cover
         lockAfterMs = args.lockAfterMs
-        val capture = args.allowCapture && activity.packageName.endsWith(".dev")
+        val capture = args.allowCapture
         activity.runOnUiThread {
             if (capture) activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             else activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)

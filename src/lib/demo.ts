@@ -63,6 +63,9 @@ export function openDemo(d: string | null, theme?: string | null) {
 
 export function applyDemoParams() {
   const p = new URLSearchParams(location.search);
+  // `&lang=pl` (or en, auto): the screens in that language, for store shots and checks
+  const lang = p.get("lang");
+  if (lang === "pl" || lang === "en" || lang === "auto") app.settings.language = lang;
   openDemo(p.get("demo"), p.get("theme"));
   // `&at=<selector>` (or `end`) scrolls the screen body there, for store shots
   // whose point sits below the fold.

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="encedo_push_channel_name">Prośby o dostęp</string>
+    <string name="encedo_push_channel_description">Moduł prosi ten telefon o zezwolenie na operację albo odmowę</string>
+</resources>
